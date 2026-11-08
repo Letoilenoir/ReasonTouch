@@ -1,5 +1,5 @@
-# Task List - Full Playback Handling for Rhythm Subdivisions & Paradiddle Modifiers
+# Task List - Mood-Weighted Intent Scoring in PairingEngine
 
-- [x] Update `Sequencer.kt` (`schedulePass`) with full rhythm subdivision scaling and drum/melodic paradiddle modifiers
+- [x] Update `scoreIntent()` in `PairingEngine.kt` to apply mood weighting multipliers based on `analysis.mood`
 - [x] Run gradle build and verify compilation (`gradle_build("app:assembleDebug")`)
 - [x] Create walkthrough artifact summarizing changes

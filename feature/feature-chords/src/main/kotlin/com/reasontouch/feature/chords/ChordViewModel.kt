@@ -822,16 +822,24 @@ class ChordViewModel @Inject constructor(
     // Delegates to SuggestionWorkflow -- see that file for the shared logic
     // and Task_List.md for why this was consolidated.
 
+    private fun getActiveMood(): String? {
+        val bias = ui.value.harmony.moodBias
+        return when {
+            bias > 0.2f -> "Uplifting"
+            bias < -0.2f -> "Melancholy"
+            else -> null
+        }
+    }
+
     fun suggestNextSection(): PairingDecision =
-        SuggestionWorkflow.suggestNextSection(progression.value)
+        SuggestionWorkflow.suggestNextSection(progression.value, getActiveMood())
 
     /**
      * Generates phrase candidates using the planning layer.
      * Returns List<GeneratedProgression> with actual TheoryChord data.
      */
     fun suggestNextPhrases(): List<GeneratedProgression> =
-        SuggestionWorkflow.suggestNextPhrases(progression.value)
-    // <<< INSERT THIS NEW FUNCTION HERE >>>
+        SuggestionWorkflow.suggestNextPhrases(progression.value, getActiveMood())
 
     /**
      * Multi-option entry point for the SUGGEST NEXT dialog -- returns every ranked intent
@@ -839,7 +847,7 @@ class ChordViewModel @Inject constructor(
      * See SuggestionWorkflow.suggestNextOptionsWithPhrases().
      */
     fun suggestNextOptions(): List<SuggestionWorkflow.SuggestionOption> =
-        SuggestionWorkflow.suggestNextOptionsWithPhrases(progression.value)
+        SuggestionWorkflow.suggestNextOptionsWithPhrases(progression.value, getActiveMood())
 
 
 

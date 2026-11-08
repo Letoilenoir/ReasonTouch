@@ -1,13 +1,19 @@
-# Walkthrough - Inspector Dialog Callbacks Wiring Verification
+# Walkthrough - Query Session Mood & Pass to ProgressionAnalysis
 
-Successfully verified and confirmed that all inspector dialog callbacks (`onTranspose`, rhythm subdivision, and modifier settings via `onGrooveChange` and `inspectorState`) are fully wired into `PianoRollScreen.kt` and invoke their respective ViewModel update functions (`updateTrackTranspose` and `updateTrackGroove`).
+Successfully located where `ProgressionAnalysis` is constructed (`ProgressionAnalyzer.kt` via `SuggestionWorkflow`), queried active session mood / bias, and passed the mood parameter prior to invoking `PairingEngine.suggestNext(analysis)`.
 
 ## Changes
 
-### [feature-pianoroll]
+### [feature-chords] & [feature-pianoroll]
 
-#### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
-- Verified `inspectorState`, `onTranspose`, and `onGrooveChange` wiring across `ChordInspectorDialog`, `BassInspectorDialog`, `LeadInspectorDialog`, `PadInspectorDialog`, and `DrumInspectorDialog`.
+#### [ProgressionAnalyzer.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ProgressionAnalyzer.kt)
+- Added optional `mood: String? = null` parameter to `ProgressionAnalyzer.analyze()` and populated `ProgressionAnalysis.mood`.
+
+#### [SuggestionWorkflow.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/SuggestionWorkflow.kt)
+- Updated `suggestNextSection`, `suggestNextPhrases`, and `suggestNextOptionsWithPhrases` to accept and forward `mood`.
+
+#### [ChordViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ChordViewModel.kt) & [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
+- Queried active session mood / bias and passed it into `SuggestionWorkflow` calls.
 
 ## Verification Results
 

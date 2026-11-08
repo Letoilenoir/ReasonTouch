@@ -12,7 +12,8 @@ object ProgressionAnalyzer {
 
     fun analyze(
         chords: List<ChordEvent>,
-        detectedKey: KeyCandidate
+        detectedKey: KeyCandidate,
+        mood: String? = null
     ): ProgressionAnalysis {
         if (chords.isEmpty()) {
             return emptyProgressionAnalysis(detectedKey)
@@ -49,7 +50,8 @@ object ProgressionAnalyzer {
             rootMovementIntervals = rootMovement,
             barCount = chords.size,
             confidence = detectedKey.confidence,
-            functionalSequence = calculateFunctionalSequence(chords, detectedKey)
+            functionalSequence = calculateFunctionalSequence(chords, detectedKey),
+            mood = mood
         )
     }
 

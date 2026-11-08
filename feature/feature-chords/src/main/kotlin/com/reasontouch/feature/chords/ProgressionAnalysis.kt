@@ -39,7 +39,8 @@ data class ProgressionAnalysis(
     val rootMovementIntervals: List<Int>,
     val barCount: Int,
     val confidence: Float = 1.0f,
-    val functionalSequence: List<HarmonicFunction>  // [I, vi, ii, IV] -- the harmonic shape
+    val functionalSequence: List<HarmonicFunction>,  // [I, vi, ii, IV] -- the harmonic shape
+    val mood: String? = null
 ) {
     fun isClosed(): Boolean = harmonicStability > 0.75f
     fun isOpen(): Boolean = harmonicStability < 0.4f

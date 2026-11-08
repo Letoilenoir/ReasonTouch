@@ -130,15 +130,12 @@ class Sequencer @Inject constructor(
                             }
                         }
 
-                        val stepScale = when {
-                            groove.contains("TRIPLET_8") || paradiddle.contains("TRIPLET_8") -> 1.5f
-                            groove.contains("TRIPLET_16") || paradiddle.contains("TRIPLET_16") -> 0.75f
-                            groove.contains("SWING") || paradiddle.contains("SWING") -> 1.05f
-                            else -> 1.0f
+                        val grooveOffset = when {
+                            (groove.contains("SWING") || paradiddle.contains("SWING")) && (abs(note.beat % 1f) > 0.001f) -> 0.04f
+                            else -> 0f
                         }
-                        val scheduledTick = note.beat * stepScale
-
-                        val delayMs = ((scheduledTick - fromBeat) * beatDurMs).toLong()
+                        val scheduledBeat = note.beat + grooveOffset
+                        val delayMs = ((scheduledBeat - fromBeat) * beatDurMs).toLong()
                         val dur = ringDur(note, clusters)
                         val trackId = track.id
 

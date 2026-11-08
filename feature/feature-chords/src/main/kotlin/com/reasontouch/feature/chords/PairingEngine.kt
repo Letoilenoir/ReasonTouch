@@ -49,7 +49,7 @@ object PairingEngine {
         val ending = analysis.endingFunction
         val borrowed = ChordSuggestionEngine.borrowedChords(analysis.key).isNotEmpty()
 
-        return when (type) {
+        val baseScore = when (type) {
 
             PairingType.RESOLVE ->
                 when {
@@ -100,6 +100,25 @@ object PairingEngine {
 
             else -> 0.0f
         }
+
+        val moodMultiplier = when (analysis.mood?.lowercase()) {
+            "melancholy", "dark" -> {
+                when (type) {
+                    PairingType.CONTRAST, PairingType.SURPRISE -> 1.15f
+                    PairingType.RESOLVE -> 1.05f
+                    else -> 0.95f
+                }
+            }
+            "energetic", "uplifting" -> {
+                when (type) {
+                    PairingType.LIFT, PairingType.CONTINUE, PairingType.RESOLVE -> 1.15f
+                    else -> 0.95f
+                }
+            }
+            else -> 1.0f
+        }
+
+        return (baseScore * moodMultiplier).coerceIn(0.0f, 1.0f)
     }
 
     /**

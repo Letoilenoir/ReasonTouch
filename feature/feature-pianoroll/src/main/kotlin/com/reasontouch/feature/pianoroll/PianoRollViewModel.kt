@@ -871,14 +871,18 @@ class PianoRollViewModel @Inject constructor(
     // the repository rather than via the chords StateFlow, unchanged from
     // the original behavior.
 
+    private fun getActiveMood(): String? {
+        return null
+    }
+
     suspend fun suggestNextPhrases(): List<GeneratedProgression> = withContext(Dispatchers.Default) {
         val currentProgression = repository.getChordsForSessionOnce(sessionId)
-        SuggestionWorkflow.suggestNextPhrases(currentProgression)
+        SuggestionWorkflow.suggestNextPhrases(currentProgression, getActiveMood())
     }
 
     suspend fun suggestNextSection(): PairingDecision = withContext(Dispatchers.Default) {
         val currentProgression = repository.getChordsForSessionOnce(sessionId)
-        SuggestionWorkflow.suggestNextSection(currentProgression)
+        SuggestionWorkflow.suggestNextSection(currentProgression, getActiveMood())
     }
 
     /**
@@ -888,7 +892,7 @@ class PianoRollViewModel @Inject constructor(
      */
     suspend fun suggestNextOptions(): List<SuggestionWorkflow.SuggestionOption> = withContext(Dispatchers.Default) {
         val currentProgression = repository.getChordsForSessionOnce(sessionId)
-        SuggestionWorkflow.suggestNextOptionsWithPhrases(currentProgression)
+        SuggestionWorkflow.suggestNextOptionsWithPhrases(currentProgression, getActiveMood())
     }
 
     // NEW:

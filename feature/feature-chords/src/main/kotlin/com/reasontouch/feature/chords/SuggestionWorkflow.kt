@@ -24,7 +24,7 @@ object SuggestionWorkflow {
      * "progression present but key couldn't be detected" -- these are
      * different situations and shouldn't share a message.
      */
-    fun suggestNextSection(progression: List<ChordEvent>): PairingDecision {
+    fun suggestNextSection(progression: List<ChordEvent>, mood: String? = null): PairingDecision {
         if (progression.isEmpty()) {
             return PairingDecision(
                 type = PairingType.CONTINUE,
@@ -43,7 +43,7 @@ object SuggestionWorkflow {
                 rationale = "Could not detect key"
             )
 
-        val analysis = ProgressionAnalyzer.analyze(progression, detectedKey)
+        val analysis = ProgressionAnalyzer.analyze(progression, detectedKey, mood)
         return PairingEngine.suggestNext(analysis)
     }
 
@@ -54,13 +54,13 @@ object SuggestionWorkflow {
      * detection fails -- callers already handle the empty-result case via
      * their existing "pathway not yet implemented" fallback UI.
      */
-    fun suggestNextPhrases(progression: List<ChordEvent>): List<GeneratedProgression> {
+    fun suggestNextPhrases(progression: List<ChordEvent>, mood: String? = null): List<GeneratedProgression> {
         if (progression.isEmpty()) return emptyList()
 
         val chordNames = progression.map { it.chordName.substringBefore(" ") }
         val detectedKey = KeyDetector.detect(chordNames).firstOrNull() ?: return emptyList()
 
-        val analysis = ProgressionAnalyzer.analyze(progression, detectedKey)
+        val analysis = ProgressionAnalyzer.analyze(progression, detectedKey, mood)
         val decision = PairingEngine.suggestNext(analysis)
 
         val request = ProgressionGenerationRequest(
@@ -103,7 +103,7 @@ data class SuggestionOption(
  * suggestNextSection() handles -- empty progression / undetected key -- so callers can
  * treat the dialog's input uniformly rather than special-casing "no options yet".
  */
-fun suggestNextOptionsWithPhrases(progression: List<ChordEvent>): List<SuggestionOption> {
+fun suggestNextOptionsWithPhrases(progression: List<ChordEvent>, mood: String? = null): List<SuggestionOption> {
     if (progression.isEmpty()) {
         val fallback = IntentOption(
             type = PairingType.CONTINUE,
@@ -128,7 +128,7 @@ fun suggestNextOptionsWithPhrases(progression: List<ChordEvent>): List<Suggestio
         return listOf(SuggestionOption(fallback, emptyList()))
     }
 
-    val analysis = ProgressionAnalyzer.analyze(progression, detectedKey)
+    val analysis = ProgressionAnalyzer.analyze(progression, detectedKey, mood)
     val decisionSet = PairingEngine.suggestNextMulti(analysis)
 
     val lastPhraseLength = progression.lastOrNull()?.phraseLength ?: 4
