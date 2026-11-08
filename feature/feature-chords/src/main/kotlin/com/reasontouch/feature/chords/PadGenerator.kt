@@ -13,7 +13,8 @@ object PadGenerator {
         chords: List<ChordEvent>,
         targetTrackId: String,
         beatsPerBar: Float = 4f,
-        appendOffset: Float = 0f
+        appendOffset: Float = 0f,
+        archetype: PadArchetype = PadArchetype.SUSTAINED_SWELL
     ): List<NoteEvent> {
         if (chords.isEmpty()) return emptyList()
 
@@ -30,17 +31,74 @@ object PadGenerator {
 
             if (chordTones.isEmpty()) return@forEachIndexed
 
-            chordTones.forEach { tone ->
-                notes.add(
-                    NoteEvent(
-                        id = UUID.randomUUID().toString(),
-                        trackId = targetTrackId,
-                        pitch = (108 - tone).coerceIn(0, 87),
-                        beat = barStart,
-                        duration = beatsPerBar * 0.98f,
-                        velocity = 70
-                    )
-                )
+            when (archetype) {
+                PadArchetype.SUSTAINED_SWELL -> {
+                    chordTones.forEach { tone ->
+                        notes.add(
+                            NoteEvent(
+                                id = UUID.randomUUID().toString(),
+                                trackId = targetTrackId,
+                                pitch = (108 - tone).coerceIn(0, 87),
+                                beat = barStart,
+                                duration = beatsPerBar * 0.98f,
+                                velocity = 70
+                            )
+                        )
+                    }
+                }
+                PadArchetype.HARMONIC_PULSE -> {
+                    val pulseInterval = 0.5f
+                    var b = 0f
+                    while (b < beatsPerBar) {
+                        chordTones.forEach { tone ->
+                            notes.add(
+                                NoteEvent(
+                                    id = UUID.randomUUID().toString(),
+                                    trackId = targetTrackId,
+                                    pitch = (108 - tone).coerceIn(0, 87),
+                                    beat = barStart + b,
+                                    duration = pulseInterval * 0.8f,
+                                    velocity = if (b % 1f == 0f) 85 else 60
+                                )
+                            )
+                        }
+                        b += pulseInterval
+                    }
+                }
+                PadArchetype.COMPING_STABS -> {
+                    val stabs = listOf(0.5f, 1.5f, 2.5f, 3.5f)
+                    stabs.forEach { offset ->
+                        if (offset < beatsPerBar) {
+                            chordTones.forEach { tone ->
+                                notes.add(
+                                    NoteEvent(
+                                        id = UUID.randomUUID().toString(),
+                                        trackId = targetTrackId,
+                                        pitch = (108 - tone).coerceIn(0, 87),
+                                        beat = barStart + offset,
+                                        duration = 0.35f,
+                                        velocity = 90
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+                PadArchetype.RHYTHMIC_MOTION -> {
+                    chordTones.forEachIndexed { toneIdx, tone ->
+                        val staggeredOffset = (toneIdx * 0.25f) % beatsPerBar
+                        notes.add(
+                            NoteEvent(
+                                id = UUID.randomUUID().toString(),
+                                trackId = targetTrackId,
+                                pitch = (108 - tone).coerceIn(0, 87),
+                                beat = barStart + staggeredOffset,
+                                duration = 0.8f,
+                                velocity = 75
+                            )
+                        )
+                    }
+                }
             }
         }
         return notes

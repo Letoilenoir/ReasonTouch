@@ -1,9 +1,10 @@
 # Known Issues
 
-## Piano Roll Playback Duration
+## Piano Roll Playhead Duration
 **Severity:** Medium  
 **Status:** Open  
-**Details:** When notes are sent to piano roll via MoodWorkspace, playback stops after bar 5 (blank bar) instead of at the end of the last note. The PlaybackController.drawDuration isn't recalculated after epository.saveNotes().
+**Details:** When notes are sent to piano roll via MoodWorkspace, playback stops after bar 5 (blank bar) instead of at the end of the last note. The PlaybackController.drawDuration isn't recalculated after 
+epository.saveNotes().
 
 **Fix:** After saveNotes, query max beat+duration from saved notes and update drawDuration.
 
@@ -28,8 +29,6 @@
 ---
 
 ## Phase 4: MIDI Pattern Import
-**Severity:** Low (future feature)  
-**Status:** Deferred  
-**Details:** Allow users to import .mid files as strum patterns (1 bar, 16th resolution).
-
-**Prerequisites:** Phase 3 (StepSequencerEditor) must be complete.
+**Severity:** Low (Future Feature)  
+**Status:** Resolved  
+**Details:** Allow users to import .mid files as custom strum patterns (1 bar, 16th resolution). Successfully implemented via MIDI import parser and file picker integration.

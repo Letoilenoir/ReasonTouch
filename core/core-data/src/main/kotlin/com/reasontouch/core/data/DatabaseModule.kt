@@ -21,8 +21,8 @@ object DatabaseModule {
             AppDatabase::class.java,
             "reasontouch.db"
         )
-        .fallbackToDestructiveMigration(true)
-        .build()
+            .addMigrations(MIGRATION_8_9)
+            .build()
     }
 
     @Provides

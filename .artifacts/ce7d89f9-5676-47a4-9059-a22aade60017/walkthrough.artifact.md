@@ -1,19 +1,17 @@
-# Walkthrough - Query Session Mood & Pass to ProgressionAnalysis
+# Walkthrough - PadPatternGenerator Integration into Phrase Generation Pipeline
 
-Successfully located where `ProgressionAnalysis` is constructed (`ProgressionAnalyzer.kt` via `SuggestionWorkflow`), queried active session mood / bias, and passed the mood parameter prior to invoking `PairingEngine.suggestNext(analysis)`.
+Successfully integrated `PadPatternGenerator` into `ChordViewModel.generatePad()` and `substitutePad()`, with `padArchetype` persisted in session settings (`Session.kt`) and dynamically resolved based on session mood bias.
 
 ## Changes
 
-### [feature-chords] & [feature-pianoroll]
+### [core-data] & [feature-chords]
 
-#### [ProgressionAnalyzer.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ProgressionAnalyzer.kt)
-- Added optional `mood: String? = null` parameter to `ProgressionAnalyzer.analyze()` and populated `ProgressionAnalysis.mood`.
+#### [Session.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-data/src/main/kotlin/com/reasontouch/core/data/Session.kt)
+- Added `padArchetype: String = "SUSTAINED_SWELL"` field to `Session` entity.
 
-#### [SuggestionWorkflow.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/SuggestionWorkflow.kt)
-- Updated `suggestNextSection`, `suggestNextPhrases`, and `suggestNextOptionsWithPhrases` to accept and forward `mood`.
-
-#### [ChordViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ChordViewModel.kt) & [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
-- Queried active session mood / bias and passed it into `SuggestionWorkflow` calls.
+#### [ChordViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ChordViewModel.kt)
+- Implemented `resolvePadArchetype()` mapping mood bias to `PadArchetype` (`RHYTHMIC_MOTION`, `HARMONIC_PULSE`, or session default).
+- Updated `generatePad()` and `substitutePad()` to use `PadPatternGenerator.transformChordsToNotes(...)` ensuring clean note dispatch without timing drift.
 
 ## Verification Results
 

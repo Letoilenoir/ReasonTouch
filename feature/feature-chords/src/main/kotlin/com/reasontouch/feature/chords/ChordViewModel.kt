@@ -8,6 +8,9 @@ import com.reasontouch.core.data.*
 import com.reasontouch.core.audio.Sf2Player
 import com.reasontouch.core.audio.SynthEngine
 import com.reasontouch.core.midi.StepState
+import com.reasontouch.feature.chords.PadArchetype
+import com.reasontouch.feature.chords.PadPatternGenerator
+import com.reasontouch.feature.chords.TempoSubdivision
 import com.reasontouch.feature.chords.model
 
 .*
@@ -599,6 +602,16 @@ class ChordViewModel @Inject constructor(
         }
     }
 
+    private fun resolvePadArchetype(session: Session?): PadArchetype {
+        val bias = ui.value.harmony.moodBias
+        val sessionArchetype = runCatching { PadArchetype.valueOf(session?.padArchetype ?: "SUSTAINED_SWELL") }.getOrDefault(PadArchetype.SUSTAINED_SWELL)
+        return when {
+            bias < -0.4f -> PadArchetype.RHYTHMIC_MOTION
+            bias > 0.4f -> PadArchetype.HARMONIC_PULSE
+            else -> sessionArchetype
+        }
+    }
+
     fun generatePad(appendMode: Boolean, onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             val bars = repository.getChordsForSessionOnce(sessionId)
@@ -625,8 +638,13 @@ class ChordViewModel @Inject constructor(
                 0f
             }
 
-            val notes = PadGenerator.generate(
+            val sessionObj = session.value ?: repository.getSession(sessionId).first()
+            val archetype = resolvePadArchetype(sessionObj)
+
+            val notes = PadPatternGenerator.transformChordsToNotes(
                 chords = bars,
+                archetype = archetype,
+                subdivision = TempoSubdivision.STRAIGHT_16,
                 targetTrackId = padTrack.id,
                 beatsPerBar = ui.value.barDuration.toFloat(),
                 appendOffset = appendOffset
@@ -1181,8 +1199,13 @@ class ChordViewModel @Inject constructor(
             val filteredNotes = existingNotes.filter { it.beat < barStart || it.beat >= barEnd }
             repository.deleteNotesForTrack(padTrack.id)
 
-            val newNotes = PadGenerator.generate(
+            val sessionObj = session.value ?: repository.getSession(sessionId).first()
+            val archetype = resolvePadArchetype(sessionObj)
+
+            val newNotes = PadPatternGenerator.transformChordsToNotes(
                 chords = listOf(targetChord.copy(midiNotes = newTheoryChord.midiNotes.joinToString(","))),
+                archetype = archetype,
+                subdivision = TempoSubdivision.STRAIGHT_16,
                 targetTrackId = padTrack.id,
                 beatsPerBar = beatsPerBar,
                 appendOffset = barStart

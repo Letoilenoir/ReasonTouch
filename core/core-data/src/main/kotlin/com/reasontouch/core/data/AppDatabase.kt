@@ -2,8 +2,16 @@ package com.reasontouch.core.data
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.reasontouch.core.composition.SectionMarker
 import com.reasontouch.core.composition.SectionMarkerDao
+
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE sessions ADD COLUMN padArchetype TEXT NOT NULL DEFAULT 'SUSTAINED_SWELL'")
+    }
+}
 
 @Database(
     entities = [
@@ -15,7 +23,7 @@ import com.reasontouch.core.composition.SectionMarkerDao
         StrumStep::class,
         SectionMarker::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

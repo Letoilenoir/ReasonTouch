@@ -1,27 +1,27 @@
-# Implementation Plan: Mood-Weighted Intent Scoring in PairingEngine
+# Implementation Plan: Integrate PadPatternGenerator into Phrase Generation Pipeline
 
-Update `PairingEngine.kt` to apply baseline mood flavor multipliers (`Melancholy` / `Dark` vs. `Energetic` / `Uplifting` vs. `null`/unrecognized) within `scoreIntent()`, leveraging `ProgressionAnalysis.mood`.
+Integrate `PadPatternGenerator` into `ChordViewModel.generatePad()` and `substitutePad()`, persisting `padArchetype` in session settings (`Session.kt`) and dynamically mapping session mood to select the optimal `PadArchetype`.
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **Mood Multiplier Specifications:**
-> 1. **`scoreIntent()` Refactor:**
-   - Compute base score per intent type.
-   - Apply `moodMultiplier` based on `analysis.mood`:
-     - `"Melancholy"` / `"Dark"`: boost tense/minor-leaning intents (`CONTRAST`, `SURPRISE`, `RESOLVE`).
-     - `"Energetic"` / `"Uplifting"`: boost major-leaning/resolved intents (`LIFT`, `CONTINUE`, `RESOLVE`).
-     - `null` / unrecognized: `1.0f` neutral multiplier.
-   - Clamp final score between `0.0f` and `1.0f`.
-2. **Integration:**
-   - `rankIntents()`, `suggestNextMulti()`, and `suggestNext()` pass `ProgressionAnalysis` containing `mood` into `scoreIntent()`.
+> **Pipeline & Persistence Integration:**
+> 1. **Session Persistence (`Session.kt`):**
+   - Add `padArchetype: String = "SUSTAINED_SWELL"` to `Session` entity.
+2. **Mood-Based Archetype Bias:**
+   - Map mood strings (`"Ambient"`, `"Melancholy"`, `"Dark"` → `SUSTAINED_SWELL` / `RHYTHMIC_MOTION`; `"Energetic"`, `"Uplifting"` → `HARMONIC_PULSE` / `COMPING_STABS`).
+3. **Pad Generation Wiring (`ChordViewModel.kt`):**
+   - Update `generatePad()` and `substitutePad()` to call `PadPatternGenerator.transformChordsToNotes(...)` with the resolved `PadArchetype` and subdivision.
 
 ## Proposed Changes
 
-### [feature-chords]
+### [core-data] & [feature-chords]
 
-#### [PairingEngine.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/PairingEngine.kt)
-- Update `scoreIntent()` to incorporate mood modifiers based on `analysis.mood`.
+#### [Session.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-data/src/main/kotlin/com/reasontouch/core/data/Session.kt)
+- Add `padArchetype: String = "SUSTAINED_SWELL"` field to `Session` entity.
+
+#### [ChordViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ChordViewModel.kt)
+- Resolve session mood to select `PadArchetype` and invoke `PadPatternGenerator.transformChordsToNotes()`.
 
 ## Verification Plan
 
