@@ -8,7 +8,6 @@ import com.reasontouch.core.data.*
 import com.reasontouch.core.audio.Sf2Player
 import com.reasontouch.core.audio.SynthEngine
 import com.reasontouch.core.midi.StepState
-import com.reasontouch.feature.chords.PadArchetype
 import com.reasontouch.feature.chords.PadPatternGenerator
 import com.reasontouch.feature.chords.TempoSubdivision
 import com.reasontouch.feature.chords.model
@@ -604,11 +603,23 @@ class ChordViewModel @Inject constructor(
 
     private fun resolvePadArchetype(session: Session?): PadArchetype {
         val bias = ui.value.harmony.moodBias
-        val sessionArchetype = runCatching { PadArchetype.valueOf(session?.padArchetype ?: "SUSTAINED_SWELL") }.getOrDefault(PadArchetype.SUSTAINED_SWELL)
+        val sessionArchetype = session?.padArchetype ?: PadArchetype.SUSTAINED_SWELL
         return when {
             bias < -0.4f -> PadArchetype.RHYTHMIC_MOTION
             bias > 0.4f -> PadArchetype.HARMONIC_PULSE
             else -> sessionArchetype
+        }
+    }
+
+    fun updatePadArchetype(archetype: PadArchetype) {
+        viewModelScope.launch {
+            val currentSession = session.value ?: repository.getSession(sessionId).first()
+            if (currentSession != null) {
+                repository.updateSession(currentSession.copy(padArchetype = archetype, updatedAt = System.currentTimeMillis()))
+                generatePad(appendMode = false) {
+                    update { copy(statusMessage = "Pad archetype updated to ${archetype.displayName}") }
+                }
+            }
         }
     }
 

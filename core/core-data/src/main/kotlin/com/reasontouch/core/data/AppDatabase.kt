@@ -2,6 +2,7 @@ package com.reasontouch.core.data
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.reasontouch.core.composition.SectionMarker
@@ -26,6 +27,7 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     version = 9,
     exportSchema = false
 )
+@TypeConverters(PadArchetypeTypeConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
     abstract fun midiTrackDao(): MidiTrackDao

@@ -2,6 +2,7 @@ package com.reasontouch.feature.chords
 
 import com.reasontouch.core.data.ChordEvent
 import com.reasontouch.core.data.NoteEvent
+import com.reasontouch.core.data.PadArchetype
 import java.util.UUID
 
 enum class TempoSubdivision {
@@ -48,24 +49,37 @@ object PadPatternGenerator {
 
             when (archetype) {
                 PadArchetype.SUSTAINED_SWELL -> {
-                    chordTones.forEach { tone ->
+                    // Timing: beat 1 (offset = 0)
+                    // Length: 98-100% of chord duration
+                    // Velocity: bass/root slightly stronger (+6), upper extensions softer (-4)
+                    chordTones.forEachIndexed { idx, tone ->
+                        val vel = if (idx == 0) 69 else 59 // Base ~63
                         notes.add(
                             NoteEvent(
                                 id = UUID.randomUUID().toString(),
                                 trackId = targetTrackId,
                                 pitch = (108 - tone).coerceIn(0, 87),
                                 beat = barStart,
-                                duration = beatsPerBar * 1.05f,
-                                velocity = 65
+                                duration = beatsPerBar * 0.99f,
+                                velocity = vel.coerceIn(1, 127)
                             )
                         )
                     }
                 }
                 PadArchetype.HARMONIC_PULSE -> {
+                    // Timing: every 8th or 16th subdivision
+                    // Length: 55% gate of step duration
+                    // Velocity: downbeat 88, off-beat 8th 66, 16th subdivision 52
+                    val interval = if (subdivision == TempoSubdivision.STRAIGHT_16) 0.25f else 0.5f
                     var b = 0f
                     while (b < beatsPerBar) {
                         val isDownbeat = (b % 1f) < 0.001f
-                        val vel = if (isDownbeat) 85 else 60
+                        val isOffbeat8th = (b % 0.5f) < 0.001f
+                        val vel = when {
+                            isDownbeat -> 88
+                            isOffbeat8th -> 66
+                            else -> 52
+                        }
                         chordTones.forEach { tone ->
                             notes.add(
                                 NoteEvent(
@@ -73,17 +87,24 @@ object PadPatternGenerator {
                                     trackId = targetTrackId,
                                     pitch = (108 - tone).coerceIn(0, 87),
                                     beat = barStart + b,
-                                    duration = stepDuration * 0.85f,
+                                    duration = interval * 0.55f,
                                     velocity = vel
                                 )
                             )
                         }
-                        b += stepDuration
+                        b += interval
                     }
                 }
                 PadArchetype.COMPING_STABS -> {
-                    val offBeats = listOf(1.5f, 3.5f, 0.5f, 2.5f)
-                    offBeats.forEach { offset ->
+                    // Timing: off-beats (+0.5, +1.0 ghost, +2.5)
+                    // Length: staccato bursts (20-25% of quarter note)
+                    // Velocity: primary off-beats 95, ghost stab 64
+                    val stabs = listOf(
+                        0.5f to 95,
+                        1.0f to 64,
+                        2.5f to 95
+                    )
+                    stabs.forEach { (offset, vel) ->
                         if (offset < beatsPerBar) {
                             chordTones.forEach { tone ->
                                 notes.add(
@@ -92,8 +113,8 @@ object PadPatternGenerator {
                                         trackId = targetTrackId,
                                         pitch = (108 - tone).coerceIn(0, 87),
                                         beat = barStart + offset,
-                                        duration = 0.2f, // staccato <= 16th note duration
-                                        velocity = 88
+                                        duration = 0.22f,
+                                        velocity = vel
                                     )
                                 )
                             }
@@ -101,18 +122,25 @@ object PadPatternGenerator {
                     }
                 }
                 PadArchetype.RHYTHMIC_MOTION -> {
+                    // Timing: sorted low-to-high, staggered across 8th-note steps (toneIdx * 0.5f)
+                    // Length: sustained from entry to end of bar (remainingDuration * 0.95f)
+                    // Velocity: ascending dynamic contour starting at 62 + 6 per higher voice (clamped to 96)
                     chordTones.forEachIndexed { toneIdx, tone ->
-                        val staggeredOffset = (toneIdx * stepDuration) % beatsPerBar
-                        notes.add(
-                            NoteEvent(
-                                id = UUID.randomUUID().toString(),
-                                trackId = targetTrackId,
-                                pitch = (108 - tone).coerceIn(0, 87),
-                                beat = barStart + staggeredOffset,
-                                duration = stepDuration * 1.5f,
-                                velocity = 75
+                        val staggeredOffset = toneIdx * 0.5f
+                        if (staggeredOffset < beatsPerBar) {
+                            val remainingDuration = (beatsPerBar - staggeredOffset).coerceAtLeast(0.5f)
+                            val vel = (62 + (toneIdx * 6)).coerceIn(1, 96)
+                            notes.add(
+                                NoteEvent(
+                                    id = UUID.randomUUID().toString(),
+                                    trackId = targetTrackId,
+                                    pitch = (108 - tone).coerceIn(0, 87),
+                                    beat = barStart + staggeredOffset,
+                                    duration = remainingDuration * 0.95f,
+                                    velocity = vel
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }

@@ -20,7 +20,7 @@ data class Session(
     val gmProgram: Int = 26,        // Acoustic Steel default
     val compositionMode: String = "ASSISTED",  // MANUAL, ASSISTED, or GUIDED -- see CompositionMode enum in feature-chords
     val packId: String = "default",
-    val padArchetype: String = "SUSTAINED_SWELL",
+    val padArchetype: PadArchetype = PadArchetype.SUSTAINED_SWELL,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

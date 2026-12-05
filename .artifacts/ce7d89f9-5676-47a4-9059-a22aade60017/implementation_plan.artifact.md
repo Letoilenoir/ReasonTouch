@@ -1,27 +1,29 @@
-# Implementation Plan: Integrate PadPatternGenerator into Phrase Generation Pipeline
+# Implementation Plan: PadArchetypeSelector Composable & Composition UI Integration
 
-Integrate `PadPatternGenerator` into `ChordViewModel.generatePad()` and `substitutePad()`, persisting `padArchetype` in session settings (`Session.kt`) and dynamically mapping session mood to select the optimal `PadArchetype`.
+Create the `PadArchetypeSelector` Jetpack Compose component, expose `padArchetype` in session/ViewModel state, and integrate `PadArchetypeSelector` into the Pad composition tray panel (`CompositionTray.kt`).
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **Pipeline & Persistence Integration:**
-> 1. **Session Persistence (`Session.kt`):**
-   - Add `padArchetype: String = "SUSTAINED_SWELL"` to `Session` entity.
-2. **Mood-Based Archetype Bias:**
-   - Map mood strings (`"Ambient"`, `"Melancholy"`, `"Dark"` → `SUSTAINED_SWELL` / `RHYTHMIC_MOTION`; `"Energetic"`, `"Uplifting"` → `HARMONIC_PULSE` / `COMPING_STABS`).
-3. **Pad Generation Wiring (`ChordViewModel.kt`):**
-   - Update `generatePad()` and `substitutePad()` to call `PadPatternGenerator.transformChordsToNotes(...)` with the resolved `PadArchetype` and subdivision.
+> **Specifications:**
+> 1. **`PadArchetypeSelector.kt` (in `core-ui` or `feature-chords/components`):**
+   - Displays all 4 `PadArchetype` options (`SUSTAINED_SWELL`, `HARMONIC_PULSE`, `COMPING_STABS`, `RHYTHMIC_MOTION`) with display names and descriptions.
+   - 2x2 grid compact layout highlighting selected archetype with preview support.
+2. **ViewModel Integration (`ChordViewModel.kt`):**
+   - Expose `padArchetype` state flow.
+   - Wire `updatePadArchetype(archetype)` to persist and trigger immediate pad note regeneration.
+3. **UI Integration (`CompositionTray.kt` / `PadPanel`):**
+   - Add `PadArchetypeSelector` into `PadPanel`.
 
 ## Proposed Changes
 
-### [core-data] & [feature-chords]
+### [core-ui] & [feature-chords]
 
-#### [Session.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-data/src/main/kotlin/com/reasontouch/core/data/Session.kt)
-- Add `padArchetype: String = "SUSTAINED_SWELL"` field to `Session` entity.
+#### [PadArchetypeSelector.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-ui/src/main/kotlin/com/reasontouch/core/ui/components/PadArchetypeSelector.kt) [NEW]
+- Create reusable `PadArchetypeSelector` composable with preview.
 
-#### [ChordViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ChordViewModel.kt)
-- Resolve session mood to select `PadArchetype` and invoke `PadPatternGenerator.transformChordsToNotes()`.
+#### [CompositionTray.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/CompositionTray.kt)
+- Integrate `PadArchetypeSelector` into `PadPanel`.
 
 ## Verification Plan
 

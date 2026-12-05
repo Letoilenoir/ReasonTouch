@@ -1,6 +1,7 @@
-# Task List - Integrate PadPatternGenerator into Phrase Generation Pipeline
+# Task List - PadArchetypeSelector Composable & Composition UI Integration
 
-- [x] Add `padArchetype` field to `Session.kt`
-- [x] Update `ChordViewModel.generatePad()` and `substitutePad()` to use `PadPatternGenerator.transformChordsToNotes()` with mood-derived `PadArchetype`
+- [x] Create `PadArchetypeSelector.kt` in `core-ui`
+- [x] Integrate `PadArchetypeSelector` into `PadPanel` in `CompositionTray.kt`
+- [x] Wire `selectedPadArchetype` and `onPadArchetypeSelected` in `PianoRollScreen.kt`
 - [x] Run gradle build and verify compilation (`gradle_build("app:assembleDebug")`)
 - [x] Create walkthrough artifact summarizing changes

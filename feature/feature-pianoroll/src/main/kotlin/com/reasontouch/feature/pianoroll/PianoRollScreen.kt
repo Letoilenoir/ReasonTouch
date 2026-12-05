@@ -504,6 +504,10 @@ fun PianoRollScreen(
                 onExpandedChange     = { trayExpanded = it },
                 section              = traySection,
                 onSectionChange      = { traySection = it },
+                selectedPadArchetype = session?.padArchetype ?: com.reasontouch.core.data.PadArchetype.SUSTAINED_SWELL,
+                onPadArchetypeSelected = { archetype ->
+                    chordViewModel.updatePadArchetype(archetype)
+                },
                 suggestions          = currentSuggestions,
                 onRequestSuggestions = {
                     scope.launch { currentSuggestions = viewModel.suggestNextOptions() }

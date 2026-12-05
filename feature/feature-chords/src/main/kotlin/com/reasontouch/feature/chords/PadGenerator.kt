@@ -2,6 +2,7 @@ package com.reasontouch.feature.chords
 
 import com.reasontouch.core.data.ChordEvent
 import com.reasontouch.core.data.NoteEvent
+import com.reasontouch.core.data.PadArchetype
 import java.util.UUID
 
 object PadGenerator {

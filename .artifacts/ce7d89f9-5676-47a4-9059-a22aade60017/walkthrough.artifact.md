@@ -1,17 +1,16 @@
-# Walkthrough - PadPatternGenerator Integration into Phrase Generation Pipeline
+# Walkthrough - PadArchetypeSelector Composable & Composition UI Integration
 
-Successfully integrated `PadPatternGenerator` into `ChordViewModel.generatePad()` and `substitutePad()`, with `padArchetype` persisted in session settings (`Session.kt`) and dynamically resolved based on session mood bias.
+Successfully created `PadArchetypeSelector` composable component and integrated it into the Pad panel of the Composition Tray (`CompositionTray.kt` / `PianoRollScreen.kt`).
 
 ## Changes
 
-### [core-data] & [feature-chords]
+### [core-ui] & [feature-pianoroll]
 
-#### [Session.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-data/src/main/kotlin/com/reasontouch/core/data/Session.kt)
-- Added `padArchetype: String = "SUSTAINED_SWELL"` field to `Session` entity.
+#### [PadArchetypeSelector.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-ui/src/main/kotlin/com/reasontouch/core/ui/components/PadArchetypeSelector.kt) [NEW]
+- Created reusable `PadArchetypeSelector` component rendering all 4 `PadArchetype` options (`SUSTAINED_SWELL`, `HARMONIC_PULSE`, `COMPING_STABS`, `RHYTHMIC_MOTION`) with display names, descriptions, 2x2 grid compact layout, selection highlight, and `@Preview`.
 
-#### [ChordViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/ChordViewModel.kt)
-- Implemented `resolvePadArchetype()` mapping mood bias to `PadArchetype` (`RHYTHMIC_MOTION`, `HARMONIC_PULSE`, or session default).
-- Updated `generatePad()` and `substitutePad()` to use `PadPatternGenerator.transformChordsToNotes(...)` ensuring clean note dispatch without timing drift.
+#### [CompositionTray.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/CompositionTray.kt) & [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
+- Integrated `PadArchetypeSelector` into `PadPanel`, wiring `selectedPadArchetype` and `onPadArchetypeSelected` to trigger repository persistence and immediate pad note regeneration.
 
 ## Verification Results
 

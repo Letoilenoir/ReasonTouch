@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reasontouch.core.ui.theme.ReasonTouchTheme
+import com.reasontouch.core.data.PadArchetype
+import com.reasontouch.core.ui.components.PadArchetypeSelector
 import com.reasontouch.feature.chords.PairingType
 import com.reasontouch.feature.chords.StepPattern
 import com.reasontouch.feature.chords.BassStyle
@@ -109,6 +111,8 @@ fun CompositionTray(
     onHarmonizeFromLead: () -> Unit = {},
     hasPad: Boolean = false,
     onPad: () -> Unit = {},
+    selectedPadArchetype: PadArchetype = PadArchetype.SUSTAINED_SWELL,
+    onPadArchetypeSelected: (PadArchetype) -> Unit = {},
     onApplyPad: (Boolean) -> Unit = { _ -> },
     onHarmonizeFromPad: () -> Unit = {},
     hasFills: Boolean = false,
@@ -253,6 +257,8 @@ fun CompositionTray(
                         onBack = { onSectionChange(TraySection.HOME) }
                     )
                     TraySection.PAD -> PadPanel(
+                        selectedArchetype = selectedPadArchetype,
+                        onArchetypeSelected = onPadArchetypeSelected,
                         onApply = onApplyPad,
                         onHarmonizeFromPad = onHarmonizeFromPad,
                         onBack = { onSectionChange(TraySection.HOME) }
@@ -877,6 +883,8 @@ private fun LeadPanel(
 
 @Composable
 private fun PadPanel(
+    selectedArchetype: PadArchetype,
+    onArchetypeSelected: (PadArchetype) -> Unit,
     onApply: (Boolean) -> Unit,
     onHarmonizeFromPad: () -> Unit,
     onBack: () -> Unit
@@ -884,16 +892,16 @@ private fun PadPanel(
     val skin = ReasonTouchTheme.skin
     var appendMode by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(text = "HARMONY / PAD", color = skin.accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(skin.paddingMedium))
 
-        Text(
-            text = "Generates sustaining atmospheric chord voicings (C3–C5) on the PAD track, keeping the CHORD track inviolate.",
-            color = skin.textSecondary,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(bottom = skin.paddingLarge)
+        PadArchetypeSelector(
+            selectedArchetype = selectedArchetype,
+            onArchetypeSelected = onArchetypeSelected
         )
+
+        Spacer(Modifier.height(skin.paddingLarge))
 
         Box(
             modifier = Modifier

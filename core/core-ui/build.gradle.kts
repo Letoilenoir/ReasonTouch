@@ -23,4 +23,5 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     api(project(":core:core-midi"))
     implementation(project(":core:core-playback"))
+    implementation(project(":core:core-data"))
 }
