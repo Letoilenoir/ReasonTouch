@@ -186,7 +186,7 @@ fun ChordInspectorDialog(
                         Spacer(Modifier.height(6.dp))
                         LazyColumn(modifier = Modifier.height(210.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             items(StrumPatterns.all.entries.toList()) { (patName, pattern) ->
-                                val isSelected = selectedStrum.steps == pattern.steps
+                                val isSelected = selectedStrum.id == pattern.id
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()

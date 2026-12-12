@@ -1,14 +1,13 @@
-# Walkthrough - Top-Right Close ("✕") Button & No-Mutation Dismissal
+# Walkthrough - Fix Strum Pattern Dual-Highlight Bug
 
-Successfully added a top-right Close ("✕") button with a `>= 48.dp` touch target (`size(48.dp)`) to all Piano Roll channel inspector dialogs (`Chord`, `Bass`, `Lead`, `Pad`, `Drum`), ensuring zero state or database mutations upon dismissal.
+Successfully resolved the dual-highlight bug in `STRUM PATTERN` inside `CHORD & STRUM INSPECTOR` where selecting either `Folk` or `Rock D-DU-UDU` caused both to highlight simultaneously.
 
-## Changes
+## Root Cause & Fix
 
-### [feature-chords] & [feature-pianoroll]
-
-#### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt), [BassInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/BassInspectorDialog.kt), [LeadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/LeadInspectorDialog.kt), [PadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/PadInspectorDialog.kt), [DrumInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/components/DrumInspectorDialog.kt)
-- Replaced the single header `Text` title with a `Row` containing the inspector title (`Modifier.weight(1f)`) and a tappable `✕` close button (`size(48.dp)`, `onClick = onDismiss`) positioned cleanly at the top-right end.
-- Verified that tapping `✕` invokes `onDismiss()` immediately without writing pending changes or state mutations.
+1. **Root Cause:** `Folk` and `Rock D-DU-UDU` in `StrumPatterns` share identical underlying step arrays (`steps`), and `ChordInspectorDialog.kt` previously checked selection by comparing `selectedStrum.steps == pattern.steps`, which evaluated to `true` for both whenever either was selected.
+2. **Fix:**
+   - Updated `StrumData.kt` to assign explicit, unique `id`s to every strum pattern (`p("folk", ...)`, `p("rock_d_du_udu", ...)`).
+   - Updated `ChordInspectorDialog.kt` to compare pattern selection using `selectedStrum.id == pattern.id`.
 
 ## Verification Results
 

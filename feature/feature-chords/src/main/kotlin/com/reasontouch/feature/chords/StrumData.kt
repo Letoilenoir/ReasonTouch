@@ -20,32 +20,35 @@ data class StepPattern(
 }
 
 object StrumPatterns {
-    private fun p(vararg s: String) = StepPattern(s.map {
-        when (it) { "D" -> StepState.DOWN; "U" -> StepState.UP; else -> StepState.OFF }
-    })
+    private fun p(id: String, vararg s: String) = StepPattern(
+        steps = s.map {
+            when (it) { "D" -> StepState.DOWN; "U" -> StepState.UP; else -> StepState.OFF }
+        },
+        id = id
+    )
 
     val groups: Map<String, Map<String, StepPattern>> = mapOf(
         "Core" to mapOf(
-            "All Down"           to p("D","D","D","D","D","D","D","D","D","D","D","D","D","D","D","D"),
-            "Down/Up 8ths"       to p("D","_","U","_","D","_","U","_","D","_","U","_","D","_","U","_"),
-            "Folk"               to p("D","_","D","U","_","U","D","U","D","_","D","U","_","U","D","U"),
-            "Rock D-DU-UDU"      to p("D","_","D","U","_","U","D","U","D","_","D","U","_","U","D","U"),
-            "Reggae Skank"       to p("_","_","U","_","_","_","U","_","_","_","U","_","_","_","U","_"),
-            "Bossa Nova"         to p("D","_","_","D","_","U","_","D","D","_","_","D","_","U","_","D"),
-            "Ballad"             to p("D","_","_","_","D","_","_","_","D","_","_","_","D","_","_","_"),
+            "All Down"           to p("all_down", "D","D","D","D","D","D","D","D","D","D","D","D","D","D","D","D"),
+            "Down/Up 8ths"       to p("down_up_8ths", "D","_","U","_","D","_","U","_","D","_","U","_","D","_","U","_"),
+            "Folk"               to p("folk", "D","_","D","U","_","U","D","U","D","_","D","U","_","U","D","U"),
+            "Rock D-DU-UDU"      to p("rock_d_du_udu", "D","_","D","U","_","U","D","U","D","_","D","U","_","U","D","U"),
+            "Reggae Skank"       to p("reggae_skank", "_","_","U","_","_","_","U","_","_","_","U","_","_","_","U","_"),
+            "Bossa Nova"         to p("bossa_nova", "D","_","_","D","_","U","_","D","D","_","_","D","_","U","_","D"),
+            "Ballad"             to p("ballad", "D","_","_","_","D","_","_","_","D","_","_","_","D","_","_","_"),
             "Clear"              to StepPattern.EMPTY
         ),
         "Guitar" to mapOf(
-            "Ska Upstroke"       to p("_","U","_","U","_","U","_","U","_","U","_","U","_","U","_","U"),
-            "Ska w/ Lead-in"     to p("D","U","_","U","_","U","_","U","_","U","_","U","_","U","_","U"),
-            "Funk 16ths"         to p("D","D","_","D","_","D","D","_","D","_","D","D","_","D","_","D"),
-            "Funk Chop"          to p("_","_","_","_","D","U","_","_","_","_","_","_","D","U","_","_"),
-            "JB Groove"          to p("D","_","_","U","_","_","D","U","D","_","_","U","_","_","D","U"),
-            "Country Boom-Chick" to p("D","_","_","_","U","_","_","_","D","_","_","_","U","_","_","_"),
-            "Country Walkdown"   to p("D","_","_","_","U","_","D","_","D","_","_","_","U","_","D","_"),
-            "Soul Ghost"         to p("D","U","_","U","D","U","_","U","D","U","_","U","D","U","_","U"),
-            "Philly Soul"        to p("D","_","U","_","_","U","D","U","D","_","U","_","_","U","D","U"),
-            "Motown"             to p("D","_","_","U","D","_","_","U","D","_","_","U","D","_","_","U")
+            "Ska Upstroke"       to p("ska_upstroke", "_","U","_","U","_","U","_","U","_","U","_","U","_","U","_","U"),
+            "Ska w/ Lead-in"     to p("ska_leadin", "D","U","_","U","_","U","_","U","_","U","_","U","_","U","_","U"),
+            "Funk 16ths"         to p("funk_16ths", "D","D","_","D","_","D","D","_","D","_","D","D","_","D","_","D"),
+            "Funk Chop"          to p("funk_chop", "_","_","_","_","D","U","_","_","_","_","_","_","D","U","_","_"),
+            "JB Groove"          to p("jb_groove", "D","_","_","U","_","_","D","U","D","_","_","U","_","_","D","U"),
+            "Country Boom-Chick" to p("country_boom_chick", "D","_","_","_","U","_","_","_","D","_","_","_","U","_","_","_"),
+            "Country Walkdown"   to p("country_walkdown", "D","_","_","_","U","_","D","_","D","_","_","_","U","_","D","_"),
+            "Soul Ghost"         to p("soul_ghost", "D","U","_","U","D","U","_","U","D","U","_","U","D","U","_","U"),
+            "Philly Soul"        to p("philly_soul", "D","_","U","_","_","U","D","U","D","_","U","_","_","U","D","U"),
+            "Motown"             to p("motown", "D","_","_","U","D","_","_","U","D","_","_","U","D","_","_","U")
         )
     )
 
