@@ -51,13 +51,33 @@ fun LeadInspectorDialog(
                 .clickable(enabled = false) {}
                 .padding(skin.paddingLarge)
         ) {
-            Text(
-                text = "LEAD INSPECTOR — BAR ${barIndex + 1}",
-                color = skin.accent,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "LEAD INSPECTOR — BAR ${barIndex + 1}",
+                    color = skin.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "✕",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
             Spacer(Modifier.height(skin.paddingMedium))
 
             InspectorControlPanel(

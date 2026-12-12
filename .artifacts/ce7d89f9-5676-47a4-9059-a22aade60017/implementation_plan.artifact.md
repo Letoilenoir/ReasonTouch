@@ -1,28 +1,26 @@
-# Implementation Plan: Trailing Ghost / Blank Bar Chip & Inspector Flow
+# Implementation Plan: Top-Right Close ("✕") Button & No-Mutation Dismissal
 
-Enhance the Piano Roll bar-inspector strip (`INSPECT:` row) across all pitched tone channels to render a trailing ghost/blank bar chip (`+ Bar N+1`), allowing users to open and populate the next empty bar directly from the strip.
+Add a top-right Close ("✕") button with a `>= 48.dp` touch target to all Piano Roll channel inspector dialogs (`Chord`, `Bass`, `Lead`, `Pad`, `Drum`), ensuring zero state or database mutations upon dismissal, including reverting temporary uncommitted new-bar bar count expansions.
 
 ## User Review Required
 
 > [!IMPORTANT]
 > **Specifications:**
-> 1. **Trailing Ghost Bar Chip (`INSPECT:` row in `PianoRollScreen.kt`):**
-   - Rendered only when `inspectorState.isPitched` is true (`activeTrackName != "DRUMS"`).
-   - Appended as an extra item (`items(totalBars + 1)` where `barIdx == totalBars` is the ghost bar).
-   - Styled distinctly with a subtle outlined/dashed border (`Color(0xFF38BDF8)` / `TEXT_DIM`) reading `Bar ${totalBars + 1}: +`.
-2. **Blank Bar Inspector Flow:**
-   - Tapping the ghost bar sets `activeBarToInspect = totalBars`.
-   - When inspecting an unpopulated bar (`chordEvent == null`), inspector dialogs show header `(NEW)` or `(EMPTY)` and empty/default state.
-   - Selecting a chord/voicing/style atomically commits the new bar via `addBar()` or saving a new `ChordEvent` at `barIndex = totalBars`, updating session `totalBars` and leaving existing bars untouched.
-   - Closing without selection leaves the session untouched.
+> 1. **Header Close Button (Top Right):**
+   - In each inspector header row (`ChordInspectorDialog`, `BassInspectorDialog`, `LeadInspectorDialog`, `PadInspectorDialog`, `DrumInspectorDialog`), wrap the title in a `Row` with `SpaceBetween` and place a tappable `✕` button on the right with `Modifier.size(48.dp).clickable(onClick = onDismiss)` and `contentDescription = "Close inspector without saving"`.
+2. **No-Mutation Dismissal Semantics:**
+   - Tapping `✕` invokes `onDismiss()` immediately without writing pending changes.
+   - If dismissed on a blank/uncommitted new bar (where no chord/notes exist), automatically clean up any temporary `totalBars` expansion so the Room database remains pristine.
 
 ## Proposed Changes
 
-### [feature-pianoroll] & [feature-chords]
+### [feature-chords] & [feature-pianoroll]
+
+#### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt), [BassInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/BassInspectorDialog.kt), [LeadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/LeadInspectorDialog.kt), [PadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/PadInspectorDialog.kt), [DrumInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/components/DrumInspectorDialog.kt)
+- Add header Row with title and ✕ close button (`Modifier.size(48.dp)`).
 
 #### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
-- Render trailing ghost bar chip in the `INSPECT:` row for pitched channels.
-- Handle unpopulated bar inspection (`chordEvent == null`) and commit actions.
+- Handle clean dismissal of uncommitted new bars (reverting totalBars if no chord exists for the inspected bar).
 
 ## Verification Plan
 

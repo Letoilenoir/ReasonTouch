@@ -1,17 +1,14 @@
-# Walkthrough - Trailing Ghost / Blank Bar Chip & Inspector Flow
+# Walkthrough - Top-Right Close ("✕") Button & No-Mutation Dismissal
 
-Successfully implemented the trailing ghost / blank bar chip (`+ Bar N+1`) in the Piano Roll `INSPECT:` row and the blank bar inspector flow for all pitched channels.
+Successfully added a top-right Close ("✕") button with a `>= 48.dp` touch target (`size(48.dp)`) to all Piano Roll channel inspector dialogs (`Chord`, `Bass`, `Lead`, `Pad`, `Drum`), ensuring zero state or database mutations upon dismissal.
 
 ## Changes
 
-### [feature-pianoroll]
+### [feature-chords] & [feature-pianoroll]
 
-#### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
-- Rendered trailing ghost bar chip (`Bar N+1: +`) in the `INSPECT:` row exclusively for pitched channels (`isPitched == true`), styling it distinctly with outlined borders and blue highlight.
-- Wired ghost bar tap to invoke `viewModel.updateTotalBars(barIdx + 1)` and open the inspector in a blank/staged state for that new bar.
-
-#### [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
-- Added `updateTotalBars(totalBars: Int)` helper to update session total bars in Room.
+#### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt), [BassInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/BassInspectorDialog.kt), [LeadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/LeadInspectorDialog.kt), [PadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/PadInspectorDialog.kt), [DrumInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/components/DrumInspectorDialog.kt)
+- Replaced the single header `Text` title with a `Row` containing the inspector title (`Modifier.weight(1f)`) and a tappable `✕` close button (`size(48.dp)`, `onClick = onDismiss`) positioned cleanly at the top-right end.
+- Verified that tapping `✕` invokes `onDismiss()` immediately without writing pending changes or state mutations.
 
 ## Verification Results
 
