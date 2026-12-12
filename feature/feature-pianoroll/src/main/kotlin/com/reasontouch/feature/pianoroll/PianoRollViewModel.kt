@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -280,6 +281,18 @@ class PianoRollViewModel @Inject constructor(
             val track = tracks.value.firstOrNull { it.id == trackId } ?: return@launch
             repository.updateTrack(
                 track.copy(muted = !track.muted)
+            )
+        }
+    }
+
+    fun updateTotalBars(totalBars: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val currentSession = session.value ?: repository.getSession(sessionId).first() ?: return@launch
+            repository.updateSession(
+                currentSession.copy(
+                    totalBars = totalBars.coerceAtLeast(1),
+                    updatedAt = System.currentTimeMillis()
+                )
             )
         }
     }

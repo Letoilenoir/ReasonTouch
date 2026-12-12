@@ -328,25 +328,34 @@ fun PianoRollScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("$activeTrackName INSPECT:", color = Color(0xFF38BDF8), fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
+                val isPitched = activeTrackName.uppercase() != "DRUMS" && !activeTrackName.uppercase().contains("DRUM")
+                val displayItemCount = if (isPitched) totalBars + 1 else totalBars
+
                 androidx.compose.foundation.lazy.LazyRow(
                     state = listState,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(totalBars) { barIdx ->
-                        val isCurrent = barIdx == currentBar
+                    items(displayItemCount) { barIdx ->
+                        val isGhost = isPitched && barIdx == totalBars
+                        val isCurrent = !isGhost && barIdx == currentBar
                         val isEditing = barIdx == activeBarToInspect
-                        val label = when (activeTrackName) {
-                            "CHORD", "PAD" -> chords.firstOrNull { it.barIndex == barIdx }?.chordName ?: "—"
-                            "BASS" -> "Style"
-                            "DRUMS" -> "Groove"
-                            "LEAD" -> "Melody"
-                            else -> "Bar"
+                        val label = if (isGhost) {
+                            "+"
+                        } else {
+                            when (activeTrackName) {
+                                "CHORD", "PAD" -> chords.firstOrNull { it.barIndex == barIdx }?.chordName ?: "—"
+                                "BASS" -> "Style"
+                                "DRUMS" -> "Groove"
+                                "LEAD" -> "Melody"
+                                else -> "Bar"
+                            }
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
                                     when {
+                                        isGhost -> Color(0xFF38BDF8).copy(alpha = 0.1f)
                                         isEditing -> Color(0xFF3DDC84).copy(alpha = 0.3f) // Green for editing
                                         isCurrent -> Color(0xFFE84040).copy(alpha = 0.3f) // Red for playback
                                         else -> Color(0xFF2A2A32)
@@ -355,6 +364,7 @@ fun PianoRollScreen(
                                 .border(
                                     width = 1.dp,
                                     color = when {
+                                        isGhost -> Color(0xFF38BDF8).copy(alpha = 0.6f)
                                         isEditing -> Color(0xFF3DDC84)
                                         isCurrent -> Color(0xFFE84040)
                                         else -> Color(0xFF3A3A45)
@@ -363,12 +373,16 @@ fun PianoRollScreen(
                                 )
                                 .clickable {
                                     activeBarToInspect = barIdx
+                                    if (isGhost) {
+                                        viewModel.updateTotalBars(barIdx + 1)
+                                    }
                                 }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Bar ${barIdx + 1}: $label",
+                                text = if (isGhost) "Bar ${barIdx + 1}: +" else "Bar ${barIdx + 1}: $label",
                                 color = when {
+                                    isGhost -> Color(0xFF38BDF8)
                                     isEditing || isCurrent -> Color.White
                                     else -> Color(0xFFC8C8D4)
                                 },
@@ -420,6 +434,12 @@ fun PianoRollScreen(
                         paradiddleMode = newGroove.paradiddleMode.name
                     )
                 }
+                val onAddBar: () -> Unit = {
+                    viewModel.recordSnapshot()
+                    chordViewModel.addBar { newBarIdx ->
+                        activeBarToInspect = null
+                    }
+                }
 
                 when (activeTrackName) {
                     "CHORD" -> com.reasontouch.feature.chords.components.ChordInspectorDialog(
@@ -440,6 +460,7 @@ fun PianoRollScreen(
                             activeBarToInspect = null
                         },
                         onGrooveChange = onGrooveChange,
+                        onAddBar = onAddBar,
                         onDismiss = { activeBarToInspect = null }
                     )
                     "BASS" -> com.reasontouch.feature.chords.components.BassInspectorDialog(
@@ -448,6 +469,7 @@ fun PianoRollScreen(
                         inspectorState = inspectorState,
                         onTranspose = onTranspose,
                         onGrooveChange = onGrooveChange,
+                        onAddBar = onAddBar,
                         onApply = { style, motown, jaco, dart, variation ->
                             viewModel.recordSnapshot()
                             chordViewModel.substituteBass(barIdx, style, motown, jaco, dart, variation) { viewModel.refreshNotes() }
@@ -476,6 +498,7 @@ fun PianoRollScreen(
                         inspectorState = inspectorState,
                         onTranspose = onTranspose,
                         onGrooveChange = onGrooveChange,
+                        onAddBar = onAddBar,
                         onApplyPreset = { presetName ->
                             viewModel.recordSnapshot()
                             chordViewModel.substituteLead(barIdx, presetName) { viewModel.refreshNotes() }
@@ -489,6 +512,7 @@ fun PianoRollScreen(
                         inspectorState = inspectorState,
                         onTranspose = onTranspose,
                         onGrooveChange = onGrooveChange,
+                        onAddBar = onAddBar,
                         onApplyVoicing = { voicing ->
                             viewModel.recordSnapshot()
                             chordViewModel.substitutePad(barIdx, voicing) { viewModel.refreshNotes() }

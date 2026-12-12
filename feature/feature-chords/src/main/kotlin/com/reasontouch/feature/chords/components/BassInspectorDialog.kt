@@ -30,6 +30,7 @@ fun BassInspectorDialog(
     inspectorState: InspectorState,
     onTranspose: (Int) -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
+    onAddBar: (() -> Unit)? = null,
     onApply: (BassStyle, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -69,7 +70,8 @@ fun BassInspectorDialog(
             InspectorControlPanel(
                 inspectorState = inspectorState,
                 onTransposeChange = { delta -> onTranspose(delta); onDismiss() },
-                onGrooveChange = onGrooveChange
+                onGrooveChange = onGrooveChange,
+                onAddBar = onAddBar?.let { { it(); onDismiss() } }
             )
 
             Spacer(Modifier.height(skin.paddingMedium))

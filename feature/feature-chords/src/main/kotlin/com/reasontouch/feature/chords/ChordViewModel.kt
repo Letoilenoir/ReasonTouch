@@ -1228,6 +1228,40 @@ class ChordViewModel @Inject constructor(
         }
     }
 
+    fun addBar(onComplete: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            val currentBars = repository.getChordsForSessionOnce(sessionId)
+            val newBarIndex = currentBars.size
+            val precedingChord = currentBars.lastOrNull()
+
+            val defaultChordName = precedingChord?.chordName ?: "C"
+            val defaultRootMidi = precedingChord?.rootMidi ?: 60
+            val defaultMidiNotes = precedingChord?.midiNotes ?: "60,64,67"
+            val defaultVoicing = precedingChord?.voicing ?: "OPEN"
+            val defaultStrumPatternId = precedingChord?.strumPatternId
+
+            val newChord = ChordEvent(
+                sessionId = sessionId,
+                barIndex = newBarIndex,
+                chordName = defaultChordName,
+                rootMidi = defaultRootMidi,
+                midiNotes = defaultMidiNotes,
+                voicing = defaultVoicing,
+                strumPatternId = defaultStrumPatternId
+            )
+
+            repository.saveChord(newChord)
+
+            val currentSession = session.value ?: repository.getSession(sessionId).first()
+            if (currentSession != null && newBarIndex >= currentSession.totalBars) {
+                repository.updateSession(currentSession.copy(totalBars = newBarIndex + 1, updatedAt = System.currentTimeMillis()))
+            }
+
+            update { copy(statusMessage = "Added Bar ${newBarIndex + 1}") }
+            onComplete(newBarIndex)
+        }
+    }
+
     fun transposeBar(barIndex: Int, delta: Int, onComplete: () -> Unit = {}) {
         viewModelScope.launch {
             val beatsPerBar = ui.value.barDuration.toFloat()

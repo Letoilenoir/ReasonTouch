@@ -40,6 +40,7 @@ object ProgressionAnalyzer {
         val tension = calculateTension(chords, detectedKey)
         val rootMovement = calculateRootMovement(chords)
 
+        val isSolitary = chords.size > 1 && (chords.size % 4 == 1)
         return ProgressionAnalysis(
             key = detectedKey,
             cadenceType = cadenceType,
@@ -51,7 +52,8 @@ object ProgressionAnalyzer {
             barCount = chords.size,
             confidence = detectedKey.confidence,
             functionalSequence = calculateFunctionalSequence(chords, detectedKey),
-            mood = mood
+            mood = mood,
+            isSolitaryTrailingBar = isSolitary
         )
     }
 
@@ -222,7 +224,8 @@ object ProgressionAnalyzer {
             rootMovementIntervals = emptyList(),
             barCount = 0,
             confidence = 0.3f,
-            functionalSequence = emptyList()
+            functionalSequence = emptyList(),
+            isSolitaryTrailingBar = false
         )
     }
 

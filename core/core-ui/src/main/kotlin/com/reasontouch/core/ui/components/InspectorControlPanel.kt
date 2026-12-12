@@ -26,6 +26,7 @@ fun InspectorControlPanel(
     inspectorState: InspectorState,
     onTransposeChange: (Int) -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
+    onAddBar: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val skin = ReasonTouchTheme.skin
@@ -70,6 +71,28 @@ fun InspectorControlPanel(
                 TransposeChip("+1", skin) { onTransposeChange(1) }
                 TransposeChip("+12", skin) { onTransposeChange(12) }
             }
+
+            if (onAddBar != null) {
+                Spacer(Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(28.dp)
+                        .background(skin.accent.copy(alpha = 0.2f), RoundedCornerShape(3.dp))
+                        .border(1.dp, skin.accent, RoundedCornerShape(3.dp))
+                        .clickable(onClick = onAddBar),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "+ ADD BAR",
+                        color = skin.accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+
             Spacer(Modifier.height(4.dp))
         }
 

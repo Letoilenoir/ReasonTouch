@@ -118,7 +118,17 @@ object PairingEngine {
             else -> 1.0f
         }
 
-        return (baseScore * moodMultiplier).coerceIn(0.0f, 1.0f)
+        val pivotMultiplier = if (analysis.isSolitaryTrailingBar) {
+            when (type) {
+                PairingType.CONTINUE, PairingType.RESOLVE -> 1.25f
+                PairingType.SURPRISE -> 1.10f
+                else -> 0.85f
+            }
+        } else {
+            1.0f
+        }
+
+        return (baseScore * moodMultiplier * pivotMultiplier).coerceIn(0.0f, 1.0f)
     }
 
     /**

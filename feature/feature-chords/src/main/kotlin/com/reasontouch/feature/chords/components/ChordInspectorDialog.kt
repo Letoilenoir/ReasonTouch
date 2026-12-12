@@ -36,6 +36,7 @@ fun ChordInspectorDialog(
     onTranspose: (Int) -> Unit,
     onInvert: () -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
+    onAddBar: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val skin = ReasonTouchTheme.skin
@@ -136,7 +137,8 @@ fun ChordInspectorDialog(
                         InspectorControlPanel(
                             inspectorState = inspectorState,
                             onTransposeChange = { delta -> onTranspose(delta); onDismiss() },
-                            onGrooveChange = onGrooveChange
+                            onGrooveChange = onGrooveChange,
+                            onAddBar = onAddBar?.let { { it(); onDismiss() } }
                         )
                         Spacer(Modifier.height(4.dp))
                         Box(modifier = Modifier.fillMaxWidth().background(skin.panelAlt, RoundedCornerShape(3.dp)).border(1.dp, skin.border, RoundedCornerShape(3.dp)).clickable { onInvert(); onDismiss() }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) { Text("INVERT CHORD", color = skin.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold) }

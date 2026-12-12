@@ -1,29 +1,28 @@
-# Implementation Plan: PadArchetypeSelector Composable & Composition UI Integration
+# Implementation Plan: Trailing Ghost / Blank Bar Chip & Inspector Flow
 
-Create the `PadArchetypeSelector` Jetpack Compose component, expose `padArchetype` in session/ViewModel state, and integrate `PadArchetypeSelector` into the Pad composition tray panel (`CompositionTray.kt`).
+Enhance the Piano Roll bar-inspector strip (`INSPECT:` row) across all pitched tone channels to render a trailing ghost/blank bar chip (`+ Bar N+1`), allowing users to open and populate the next empty bar directly from the strip.
 
 ## User Review Required
 
 > [!IMPORTANT]
 > **Specifications:**
-> 1. **`PadArchetypeSelector.kt` (in `core-ui` or `feature-chords/components`):**
-   - Displays all 4 `PadArchetype` options (`SUSTAINED_SWELL`, `HARMONIC_PULSE`, `COMPING_STABS`, `RHYTHMIC_MOTION`) with display names and descriptions.
-   - 2x2 grid compact layout highlighting selected archetype with preview support.
-2. **ViewModel Integration (`ChordViewModel.kt`):**
-   - Expose `padArchetype` state flow.
-   - Wire `updatePadArchetype(archetype)` to persist and trigger immediate pad note regeneration.
-3. **UI Integration (`CompositionTray.kt` / `PadPanel`):**
-   - Add `PadArchetypeSelector` into `PadPanel`.
+> 1. **Trailing Ghost Bar Chip (`INSPECT:` row in `PianoRollScreen.kt`):**
+   - Rendered only when `inspectorState.isPitched` is true (`activeTrackName != "DRUMS"`).
+   - Appended as an extra item (`items(totalBars + 1)` where `barIdx == totalBars` is the ghost bar).
+   - Styled distinctly with a subtle outlined/dashed border (`Color(0xFF38BDF8)` / `TEXT_DIM`) reading `Bar ${totalBars + 1}: +`.
+2. **Blank Bar Inspector Flow:**
+   - Tapping the ghost bar sets `activeBarToInspect = totalBars`.
+   - When inspecting an unpopulated bar (`chordEvent == null`), inspector dialogs show header `(NEW)` or `(EMPTY)` and empty/default state.
+   - Selecting a chord/voicing/style atomically commits the new bar via `addBar()` or saving a new `ChordEvent` at `barIndex = totalBars`, updating session `totalBars` and leaving existing bars untouched.
+   - Closing without selection leaves the session untouched.
 
 ## Proposed Changes
 
-### [core-ui] & [feature-chords]
+### [feature-pianoroll] & [feature-chords]
 
-#### [PadArchetypeSelector.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-ui/src/main/kotlin/com/reasontouch/core/ui/components/PadArchetypeSelector.kt) [NEW]
-- Create reusable `PadArchetypeSelector` composable with preview.
-
-#### [CompositionTray.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/CompositionTray.kt)
-- Integrate `PadArchetypeSelector` into `PadPanel`.
+#### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
+- Render trailing ghost bar chip in the `INSPECT:` row for pitched channels.
+- Handle unpopulated bar inspection (`chordEvent == null`) and commit actions.
 
 ## Verification Plan
 

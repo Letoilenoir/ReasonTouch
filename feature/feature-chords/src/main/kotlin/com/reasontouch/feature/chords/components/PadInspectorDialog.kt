@@ -31,6 +31,7 @@ fun PadInspectorDialog(
     inspectorState: InspectorState,
     onTranspose: (Int) -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
+    onAddBar: (() -> Unit)? = null,
     onApplyVoicing: (TheoryChord) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -75,7 +76,8 @@ fun PadInspectorDialog(
             InspectorControlPanel(
                 inspectorState = inspectorState,
                 onTransposeChange = { delta -> onTranspose(delta); onDismiss() },
-                onGrooveChange = onGrooveChange
+                onGrooveChange = onGrooveChange,
+                onAddBar = onAddBar?.let { { it(); onDismiss() } }
             )
 
             Spacer(Modifier.height(skin.paddingMedium))
