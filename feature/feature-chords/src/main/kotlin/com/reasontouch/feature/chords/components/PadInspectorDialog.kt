@@ -6,7 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,9 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reasontouch.core.data.ChordEvent
+import com.reasontouch.core.data.PadArchetype
+import com.reasontouch.core.data.PadPreset
 import com.reasontouch.core.playback.GrooveModifierState
 import com.reasontouch.core.playback.InspectorState
 import com.reasontouch.core.ui.components.InspectorControlPanel
+import com.reasontouch.core.ui.components.PadArchetypeSelector
 import com.reasontouch.core.ui.theme.ReasonTouchTheme
 import com.reasontouch.feature.chords.*
 
@@ -29,6 +34,9 @@ fun PadInspectorDialog(
     barIndex: Int,
     currentChord: ChordEvent?,
     inspectorState: InspectorState,
+    selectedArchetype: PadArchetype = PadArchetype.SUSTAINED_SWELL,
+    onArchetypeSelected: (PadArchetype) -> Unit = {},
+    onPresetSelected: (PadPreset) -> Unit = {},
     onTranspose: (Int) -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
     onAddBar: (() -> Unit)? = null,
@@ -36,7 +44,10 @@ fun PadInspectorDialog(
     onDismiss: () -> Unit
 ) {
     val skin = ReasonTouchTheme.skin
+    var currentArchetype by remember(selectedArchetype) { mutableStateOf(selectedArchetype) }
+    var selectedPreset by remember { mutableStateOf<PadPreset?>(null) }
     val baseChord = currentChord?.let { MusicTheory.parseChordName(it.chordName) } ?: TheoryChord(NoteClass.C, ChordQuality.MAJ)
+    var selectedVoicing by remember { mutableStateOf<TheoryChord?>(null) }
 
     val alternatives = listOf(
         TheoryChord(baseChord.root, ChordQuality.MAJ),
@@ -57,7 +68,8 @@ fun PadInspectorDialog(
     ) {
         Column(
             modifier = Modifier
-                .width(360.dp)
+                .width(380.dp)
+                .heightIn(max = 600.dp)
                 .clip(RoundedCornerShape(skin.cornerRadiusMedium))
                 .background(skin.panel)
                 .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusMedium))
@@ -93,62 +105,139 @@ fun PadInspectorDialog(
             }
             Spacer(Modifier.height(skin.paddingMedium))
 
-            InspectorControlPanel(
-                inspectorState = inspectorState,
-                onTransposeChange = { delta -> onTranspose(delta); onDismiss() },
-                onGrooveChange = onGrooveChange,
-                onAddBar = onAddBar?.let { { it(); onDismiss() } }
-            )
-
-            Spacer(Modifier.height(skin.paddingMedium))
-            Text(
-                text = "Current Chord: ${currentChord?.chordName ?: "None"}",
-                color = skin.textPrimary,
-                fontSize = 13.sp
-            )
-            Spacer(Modifier.height(skin.paddingMedium))
-
-            Text(
-                text = "ALTERNATIVE TRIADS & TETRADS",
-                color = skin.textSecondary,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 1.5.sp
-            )
-            Spacer(Modifier.height(6.dp))
-
-            LazyColumn(
-                modifier = Modifier.height(160.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
             ) {
-                items(alternatives) { voicing ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(skin.cornerRadiusSmall))
-                            .background(skin.panelAlt)
-                            .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                            .clickable { onApplyVoicing(voicing); onDismiss() }
-                            .padding(horizontal = skin.paddingMedium, vertical = 8.dp)
-                    ) {
-                        Column {
-                            Text(text = voicing.label, color = skin.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Text(text = "MIDI Notes: ${voicing.midiNotes.joinToString(", ")}", color = skin.textSecondary, fontSize = 10.sp)
+                // Pad Presets Horizontal Chip Row
+                Text(
+                    text = "PAD PRESETS",
+                    color = skin.textSecondary,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.5.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val matchingPreset = PadPreset.entries.firstOrNull { it.archetype == currentArchetype }
+                    items(PadPreset.entries.toList()) { preset ->
+                        val isPresetSelected = selectedPreset == preset || (selectedPreset == null && matchingPreset == preset)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(skin.cornerRadiusSmall))
+                                .background(if (isPresetSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
+                                .border(1.dp, if (isPresetSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
+                                .clickable {
+                                    selectedPreset = preset
+                                    currentArchetype = preset.archetype
+                                    onArchetypeSelected(preset.archetype)
+                                    onPresetSelected(preset)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = preset.displayName,
+                                color = if (isPresetSelected) skin.accent else skin.textPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(skin.paddingMedium))
+                PadArchetypeSelector(
+                    selectedArchetype = currentArchetype,
+                    onArchetypeSelected = { arch ->
+                        currentArchetype = arch
+                        selectedPreset = null
+                        onArchetypeSelected(arch)
+                    }
+                )
+
+                Spacer(Modifier.height(skin.paddingMedium))
+                InspectorControlPanel(
+                    inspectorState = inspectorState,
+                    onTransposeChange = { delta -> onTranspose(delta) },
+                    onGrooveChange = onGrooveChange,
+                    onAddBar = onAddBar
+                )
+
+                Spacer(Modifier.height(skin.paddingMedium))
+                Text(
+                    text = "Current Chord: ${currentChord?.chordName ?: "None"}",
+                    color = skin.textPrimary,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(skin.paddingMedium))
+
+                Text(
+                    text = "ALTERNATIVE TRIADS & TETRADS",
+                    color = skin.textSecondary,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.5.sp
+                )
+                Spacer(Modifier.height(6.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    alternatives.forEach { voicing ->
+                        val isSelected = selectedVoicing == voicing
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(skin.cornerRadiusSmall))
+                                .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
+                                .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
+                                .clickable { selectedVoicing = voicing }
+                                .padding(horizontal = skin.paddingMedium, vertical = 8.dp)
+                        ) {
+                            Column {
+                                Text(text = voicing.label, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(text = "MIDI Notes: ${voicing.midiNotes.joinToString(", ")}", color = skin.textSecondary, fontSize = 9.sp)
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(skin.paddingLarge))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(skin.panelAlt, RoundedCornerShape(skin.cornerRadiusSmall))
-                    .clickable(onClick = onDismiss)
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "CANCEL", color = skin.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(skin.paddingMedium))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(skin.panelAlt, RoundedCornerShape(skin.cornerRadiusSmall))
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "CANCEL", color = skin.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(if (selectedVoicing != null) skin.accent else skin.panelAlt, RoundedCornerShape(skin.cornerRadiusSmall))
+                        .clickable(enabled = selectedVoicing != null) {
+                            if (selectedVoicing != null) {
+                                onApplyVoicing(selectedVoicing!!)
+                                onDismiss()
+                            }
+                        }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "APPLY",
+                        color = if (selectedVoicing != null) Color.Black else skin.textMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

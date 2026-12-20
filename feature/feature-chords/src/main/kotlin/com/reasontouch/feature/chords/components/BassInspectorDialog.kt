@@ -35,6 +35,7 @@ fun BassInspectorDialog(
     onDismiss: () -> Unit
 ) {
     val skin = ReasonTouchTheme.skin
+    var selectedStyle by remember { mutableStateOf(currentStyle ?: BassStyle.WALKING) }
     var useMotown by remember { mutableStateOf(true) }
     var useJaco by remember { mutableStateOf(true) }
     var useDart by remember { mutableStateOf(true) }
@@ -49,14 +50,13 @@ fun BassInspectorDialog(
     ) {
         Column(
             modifier = Modifier
-                .width(360.dp)
-                .heightIn(max = 520.dp)
+                .width(380.dp)
+                .heightIn(max = 600.dp)
                 .clip(RoundedCornerShape(skin.cornerRadiusMedium))
                 .background(skin.panel)
                 .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusMedium))
                 .clickable(enabled = false) {}
                 .padding(skin.paddingLarge)
-                .verticalScroll(rememberScrollState())
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -87,54 +87,76 @@ fun BassInspectorDialog(
             }
             Spacer(Modifier.height(skin.paddingMedium))
 
-            InspectorControlPanel(
-                inspectorState = inspectorState,
-                onTransposeChange = { delta -> onTranspose(delta); onDismiss() },
-                onGrooveChange = onGrooveChange,
-                onAddBar = onAddBar?.let { { it(); onDismiss() } }
-            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                InspectorControlPanel(
+                    inspectorState = inspectorState,
+                    onTransposeChange = { delta -> onTranspose(delta) },
+                    onGrooveChange = onGrooveChange,
+                    onAddBar = onAddBar
+                )
 
-            Spacer(Modifier.height(skin.paddingMedium))
-            Text(text = "STYLIST MODIFIERS", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
-            Spacer(Modifier.height(4.dp))
-            StylistRadioRow("Motown Chromatic Walk", useMotown) { useMotown = it }
-            StylistRadioRow("Fusion 7ths/9ths (Jaco)", useJaco) { useJaco = it }
-            StylistRadioRow("Ghost Note Pocket (Dart)", useDart) { useDart = it }
-            StylistRadioRow("Phrase Motif Variation", useVariation) { useVariation = it }
+                Spacer(Modifier.height(skin.paddingMedium))
+                Text(text = "STYLIST MODIFIERS", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(4.dp))
+                StylistRadioRow("Motown Chromatic Walk", useMotown) { useMotown = it }
+                StylistRadioRow("Fusion 7ths/9ths (Jaco)", useJaco) { useJaco = it }
+                StylistRadioRow("Ghost Note Pocket (Dart)", useDart) { useDart = it }
+                StylistRadioRow("Phrase Motif Variation", useVariation) { useVariation = it }
 
-            Spacer(Modifier.height(skin.paddingMedium))
-            Text(text = "SELECT BASS STYLE", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
-            Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(skin.paddingMedium))
+                Text(text = "SELECT BASS STYLE", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(4.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BassStyle.entries.toList().forEach { style ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(skin.cornerRadiusSmall))
-                            .background(skin.panelAlt)
-                            .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                            .clickable { onApply(style, useMotown, useJaco, useDart, useVariation); onDismiss() }
-                            .padding(horizontal = skin.paddingMedium, vertical = 8.dp)
-                    ) {
-                        Column {
-                            Text(text = style.label, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text(text = style.description, color = skin.textSecondary, fontSize = 9.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BassStyle.entries.toList().forEach { style ->
+                        val isSelected = selectedStyle == style
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(skin.cornerRadiusSmall))
+                                .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
+                                .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
+                                .clickable { selectedStyle = style }
+                                .padding(horizontal = skin.paddingMedium, vertical = 8.dp)
+                        ) {
+                            Column {
+                                Text(text = style.label, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(text = style.description, color = skin.textSecondary, fontSize = 9.sp)
+                            }
                         }
                     }
                 }
             }
 
             Spacer(Modifier.height(skin.paddingMedium))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(skin.panelAlt, RoundedCornerShape(skin.cornerRadiusSmall))
-                    .clickable(onClick = onDismiss)
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "CANCEL", color = skin.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(skin.panelAlt, RoundedCornerShape(skin.cornerRadiusSmall))
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "CANCEL", color = skin.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
+                        .clickable {
+                            onApply(selectedStyle, useMotown, useJaco, useDart, useVariation)
+                            onDismiss()
+                        }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "APPLY", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

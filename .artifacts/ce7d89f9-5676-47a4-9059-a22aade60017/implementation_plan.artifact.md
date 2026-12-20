@@ -1,26 +1,26 @@
-# Implementation Plan: Top-Right Close ("✕") Button & No-Mutation Dismissal
+# Implementation Plan: Transactional Draft State & Explicit "Apply" Button Across Inspectors
 
-Add a top-right Close ("✕") button with a `>= 48.dp` touch target to all Piano Roll channel inspector dialogs (`Chord`, `Bass`, `Lead`, `Pad`, `Drum`), ensuring zero state or database mutations upon dismissal, including reverting temporary uncommitted new-bar bar count expansions.
+Add a transactional draft + explicit "Apply" button across Piano Roll channel inspectors (`ChordInspectorDialog`, `BassInspectorDialog`, `LeadInspectorDialog`, `PadInspectorDialog`) so edits are only committed upon explicit confirmation.
 
 ## User Review Required
 
 > [!IMPORTANT]
 > **Specifications:**
-> 1. **Header Close Button (Top Right):**
-   - In each inspector header row (`ChordInspectorDialog`, `BassInspectorDialog`, `LeadInspectorDialog`, `PadInspectorDialog`, `DrumInspectorDialog`), wrap the title in a `Row` with `SpaceBetween` and place a tappable `✕` button on the right with `Modifier.size(48.dp).clickable(onClick = onDismiss)` and `contentDescription = "Close inspector without saving"`.
-2. **No-Mutation Dismissal Semantics:**
-   - Tapping `✕` invokes `onDismiss()` immediately without writing pending changes.
-   - If dismissed on a blank/uncommitted new bar (where no chord/notes exist), automatically clean up any temporary `totalBars` expansion so the Room database remains pristine.
+> 1. **Local Draft State:**
+   - Initialize mutable local draft states on inspector open.
+   - Route all in-inspector modifications (chord, voicing, strum, transpose, groove, pad preset/archetype) to update local draft state without immediate database mutations.
+2. **Footer "Apply" Button:**
+   - Anchor a sticky/non-scrolling bottom footer row with a primary "Apply" button (and Cancel / Close).
+   - Atomically commit the draft upon clicking "Apply".
+3. **Pure Cancel / "✕":**
+   - Tapping "✕" or "CANCEL" discards local draft state entirely with zero database or state mutations.
 
 ## Proposed Changes
 
-### [feature-chords] & [feature-pianoroll]
+### [feature-chords]
 
-#### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt), [BassInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/BassInspectorDialog.kt), [LeadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/LeadInspectorDialog.kt), [PadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/PadInspectorDialog.kt), [DrumInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/components/DrumInspectorDialog.kt)
-- Add header Row with title and ✕ close button (`Modifier.size(48.dp)`).
-
-#### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
-- Handle clean dismissal of uncommitted new bars (reverting totalBars if no chord exists for the inspected bar).
+#### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt), [BassInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/BassInspectorDialog.kt), [LeadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/LeadInspectorDialog.kt), [PadInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/PadInspectorDialog.kt)
+- Introduce transactional draft state and sticky bottom footer with explicit "APPLY" action.
 
 ## Verification Plan
 

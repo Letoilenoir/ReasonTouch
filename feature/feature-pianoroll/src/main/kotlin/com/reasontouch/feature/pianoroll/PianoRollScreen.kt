@@ -523,8 +523,9 @@ fun PianoRollScreen(
                 }
             }
 
-            CompositionTray(
-                expanded             = trayExpanded,
+            if (activeBarToInspect == null) {
+                CompositionTray(
+                    expanded             = trayExpanded,
                 onExpandedChange     = { trayExpanded = it },
                 section              = traySection,
                 onSectionChange      = { traySection = it },
@@ -660,6 +661,7 @@ fun PianoRollScreen(
                 },
                 modifier             = Modifier.align(Alignment.BottomCenter)
             )
+            }
         }
     }
 }

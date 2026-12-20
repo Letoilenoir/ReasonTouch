@@ -1,13 +1,13 @@
-# Walkthrough - Fix Strum Pattern Dual-Highlight Bug
+# Walkthrough - Suppress COMPOSE Pill on Active Inspector Open
 
-Successfully resolved the dual-highlight bug in `STRUM PATTERN` inside `CHORD & STRUM INSPECTOR` where selecting either `Folk` or `Rock D-DU-UDU` caused both to highlight simultaneously.
+Successfully fixed the z-order overlap where the floating `COMPOSE ▲` pill obscured the `CANCEL` and `APPLY` footer buttons at the bottom of Piano Roll channel inspectors.
 
-## Root Cause & Fix
+## Changes
 
-1. **Root Cause:** `Folk` and `Rock D-DU-UDU` in `StrumPatterns` share identical underlying step arrays (`steps`), and `ChordInspectorDialog.kt` previously checked selection by comparing `selectedStrum.steps == pattern.steps`, which evaluated to `true` for both whenever either was selected.
-2. **Fix:**
-   - Updated `StrumData.kt` to assign explicit, unique `id`s to every strum pattern (`p("folk", ...)`, `p("rock_d_du_udu", ...)`).
-   - Updated `ChordInspectorDialog.kt` to compare pattern selection using `selectedStrum.id == pattern.id`.
+### [feature-pianoroll]
+
+#### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
+- Wrapped `CompositionTray` invocation in `if (activeBarToInspect == null) { ... }`, ensuring the floating `COMPOSE ▲` pill is completely hidden whenever any bar inspector is active and open.
 
 ## Verification Results
 
