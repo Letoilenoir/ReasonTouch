@@ -12,6 +12,8 @@ import com.reasontouch.core.data.NoteEvent
 import com.reasontouch.core.data.Session
 import com.reasontouch.core.data.SessionRepository
 import com.reasontouch.core.data.SessionSnapshot
+import com.reasontouch.core.composition.SectionMarker
+import com.reasontouch.core.composition.SectionType
 import com.reasontouch.core.data.UndoHistoryManager
 import com.reasontouch.core.playback.PlaybackController
 import com.reasontouch.core.playback.GridSubdivision
@@ -64,6 +66,35 @@ class PianoRollViewModel @Inject constructor(
                 SharingStarted.WhileSubscribed(5000),
                 null
             )
+
+    val sectionMarkers: StateFlow<List<SectionMarker>> =
+        repository.getMarkersForSession(sessionId)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                emptyList()
+            )
+
+    fun setSectionMarker(startBar: Int, type: SectionType, customLabel: String? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val existing = repository.getMarkersForSessionOnce(sessionId).firstOrNull { it.startBar == startBar }
+            if (existing != null) {
+                repository.updateMarker(existing.copy(type = type.name, customLabel = customLabel, createdAt = System.currentTimeMillis()))
+            } else {
+                val marker = SectionMarker.create(sessionId, startBar, type, customLabel)
+                repository.insertMarker(marker)
+            }
+        }
+    }
+
+    fun clearSectionMarker(startBar: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val existing = repository.getMarkersForSessionOnce(sessionId).firstOrNull { it.startBar == startBar }
+            if (existing != null) {
+                repository.deleteMarker(existing)
+            }
+        }
+    }
 
     /**
      * The currently active sound pack's manifest, re-derived whenever

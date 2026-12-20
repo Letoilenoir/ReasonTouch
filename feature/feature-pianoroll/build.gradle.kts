@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":core:core-ui"))
     implementation(project(":core:core-audio"))
     implementation(project(":core:core-midi"))
+    implementation(project(":core:core-composition"))
     implementation(project(":feature:feature-chords"))
     implementation(project(":feature:feature-drums"))
     implementation(platform(libs.androidx.compose.bom))
@@ -34,5 +35,3 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.compiler)
 }
-
-

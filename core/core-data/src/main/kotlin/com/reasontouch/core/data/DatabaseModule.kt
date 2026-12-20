@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import com.reasontouch.core.composition.SectionMarkerDao
 import javax.inject.Singleton
 
 @Module
@@ -42,4 +43,7 @@ object DatabaseModule {
 
     @Provides
     fun provideStrumStepDao(db: AppDatabase): StrumStepDao = db.strumStepDao()
+
+    @Provides
+    fun provideSectionMarkerDao(db: AppDatabase): SectionMarkerDao = db.sectionMarkerDao()
 }

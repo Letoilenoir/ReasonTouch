@@ -144,6 +144,9 @@ fun PianoRollScreen(
     var trayExpanded by remember { mutableStateOf(false) }
     var traySection by remember { mutableStateOf(TraySection.HOME) }
     var activeBarToInspect by remember { mutableStateOf<Int?>(null) }
+    val sectionMarkers by viewModel.sectionMarkers.collectAsState()
+    val markerMap = remember(sectionMarkers) { sectionMarkers.associateBy { it.startBar } }
+    var barToTagIndex by remember { mutableStateOf<Int?>(null) }
     var currentSuggestions by remember {
         mutableStateOf<List<com.reasontouch.feature.chords.SuggestionWorkflow.SuggestionOption>>(emptyList())
     }
@@ -350,14 +353,15 @@ fun PianoRollScreen(
                                 else -> "Bar"
                             }
                         }
-                        Box(
+                        val marker = markerMap[barIdx]
+                        Column(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
                                     when {
                                         isGhost -> Color(0xFF38BDF8).copy(alpha = 0.1f)
-                                        isEditing -> Color(0xFF3DDC84).copy(alpha = 0.3f) // Green for editing
-                                        isCurrent -> Color(0xFFE84040).copy(alpha = 0.3f) // Red for playback
+                                        isEditing -> Color(0xFF3DDC84).copy(alpha = 0.3f)
+                                        isCurrent -> Color(0xFFE84040).copy(alpha = 0.3f)
                                         else -> Color(0xFF2A2A32)
                                     }
                                 )
@@ -377,8 +381,42 @@ fun PianoRollScreen(
                                         viewModel.updateTotalBars(barIdx + 1)
                                     }
                                 }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
+                            if (!isGhost && marker != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(Color(0xFFA78BFA).copy(alpha = 0.3f))
+                                        .clickable { barToTagIndex = barIdx }
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                ) {
+                                    Text(
+                                        text = marker.displayLabel().uppercase(),
+                                        color = Color(0xFFA78BFA),
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            } else if (!isGhost) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(Color(0xFF3A3A45))
+                                        .clickable { barToTagIndex = barIdx }
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                ) {
+                                    Text(
+                                        text = "+TAG",
+                                        color = Color(0xFF88889A),
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            }
                             Text(
                                 text = if (isGhost) "Bar ${barIdx + 1}: +" else "Bar ${barIdx + 1}: $label",
                                 color = when {
@@ -407,6 +445,24 @@ fun PianoRollScreen(
                 viewModel = viewModel,
                 modifier  = Modifier.fillMaxSize()
             )
+
+            if (barToTagIndex != null) {
+                val targetBar = barToTagIndex!!
+                val currentMarker = markerMap[targetBar]
+                com.reasontouch.feature.pianoroll.components.SectionPickerDialog(
+                    barIndex = targetBar,
+                    currentMarker = currentMarker,
+                    onSelect = { type, customLabel ->
+                        viewModel.setSectionMarker(targetBar, type, customLabel)
+                        barToTagIndex = null
+                    },
+                    onClear = {
+                        viewModel.clearSectionMarker(targetBar)
+                        barToTagIndex = null
+                    },
+                    onDismiss = { barToTagIndex = null }
+                )
+            }
 
             if (activeBarToInspect != null) {
                 val barIdx = activeBarToInspect!!

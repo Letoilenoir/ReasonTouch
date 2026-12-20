@@ -1,5 +1,7 @@
 package com.reasontouch.core.data
 
+import com.reasontouch.core.composition.SectionMarker
+import com.reasontouch.core.composition.SectionMarkerDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.util.UUID
@@ -13,7 +15,8 @@ class SessionRepository @Inject constructor(
     private val noteDao: NoteEventDao,
     private val chordDao: ChordEventDao,
     private val strumPatternDao: StrumPatternDao,
-    private val strumStepDao: StrumStepDao
+    private val strumStepDao: StrumStepDao,
+    private val sectionMarkerDao: SectionMarkerDao
 ) {
     // -- Sessions ------------------------------------------
     fun getAllSessions(): Flow<List<Session>> = sessionDao.getAllSessions()
@@ -21,6 +24,15 @@ class SessionRepository @Inject constructor(
     suspend fun saveSession(session: Session) = sessionDao.insertSession(session)
     suspend fun updateSession(session: Session) = sessionDao.updateSession(session)
     suspend fun deleteSession(session: Session) = sessionDao.deleteSession(session)
+
+    // -- Section Markers ------------------------------------
+    fun getMarkersForSession(sessionId: String): Flow<List<SectionMarker>> =
+        sectionMarkerDao.getMarkersForSession(sessionId)
+    suspend fun getMarkersForSessionOnce(sessionId: String): List<SectionMarker> =
+        sectionMarkerDao.getMarkersForSessionOnce(sessionId)
+    suspend fun insertMarker(marker: SectionMarker) = sectionMarkerDao.insertMarker(marker)
+    suspend fun updateMarker(marker: SectionMarker) = sectionMarkerDao.updateMarker(marker)
+    suspend fun deleteMarker(marker: SectionMarker) = sectionMarkerDao.deleteMarker(marker)
 
     // -- Tracks --------------------------------------------
     fun getTracksForSession(sessionId: String): Flow<List<MidiTrack>> =

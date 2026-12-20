@@ -1,8 +1,8 @@
-# Task List - Transactional Draft State & Explicit "Apply" Button Across Inspectors
+# Task List - Song Section Marker UI & Repository Wiring
 
-- [x] Update `ChordInspectorDialog.kt` with local draft state and explicit footer Apply button
-- [x] Update `BassInspectorDialog.kt` with local draft state and explicit footer Apply button
-- [x] Update `LeadInspectorDialog.kt` with local draft state and explicit footer Apply button
-- [x] Update `PadInspectorDialog.kt` with local draft state and explicit footer Apply button
+- [x] Provide `SectionMarkerDao` in `DatabaseModule.kt`
+- [x] Add section marker methods in `SessionRepository.kt`
+- [x] Expose `sectionMarkers`, `setSectionMarker()`, and `clearSectionMarker()` in `PianoRollViewModel.kt`
+- [x] Render section badges and Section Picker dialog in `PianoRollScreen.kt`
 - [x] Run gradle build and verify compilation (`gradle_build("app:assembleDebug")`)
 - [x] Create walkthrough artifact summarizing changes
