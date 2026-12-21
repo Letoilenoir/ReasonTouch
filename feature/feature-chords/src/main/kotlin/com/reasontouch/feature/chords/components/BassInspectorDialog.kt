@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.reasontouch.core.composition.SectionType
 import com.reasontouch.core.playback.GrooveModifierState
 import com.reasontouch.core.playback.InspectorState
 import com.reasontouch.core.ui.components.InspectorControlPanel
@@ -28,6 +29,8 @@ fun BassInspectorDialog(
     barIndex: Int,
     currentStyle: BassStyle?,
     inspectorState: InspectorState,
+    initialSectionType: SectionType? = null,
+    onApplySection: ((SectionType?) -> Unit)? = null,
     onTranspose: (Int) -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
     onAddBar: (() -> Unit)? = null,
@@ -40,6 +43,7 @@ fun BassInspectorDialog(
     var useJaco by remember { mutableStateOf(true) }
     var useDart by remember { mutableStateOf(true) }
     var useVariation by remember { mutableStateOf(true) }
+    var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
 
     Box(
         modifier = Modifier
@@ -96,7 +100,9 @@ fun BassInspectorDialog(
                     inspectorState = inspectorState,
                     onTransposeChange = { delta -> onTranspose(delta) },
                     onGrooveChange = onGrooveChange,
-                    onAddBar = onAddBar
+                    onAddBar = onAddBar,
+                    currentSectionType = draftSectionType,
+                    onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
                 )
 
                 Spacer(Modifier.height(skin.paddingMedium))
@@ -149,6 +155,7 @@ fun BassInspectorDialog(
                         .weight(1f)
                         .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
                         .clickable {
+                            onApplySection?.invoke(draftSectionType)
                             onApply(selectedStyle, useMotown, useJaco, useDart, useVariation)
                             onDismiss()
                         }

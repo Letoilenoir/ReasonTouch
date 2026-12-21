@@ -1,22 +1,14 @@
-# Walkthrough - Song Section Marker UI & Repository Wiring
+# Walkthrough - ChordInspectorDialog Layout Fix
 
-Successfully implemented the Song Section Marker UI wiring plan using the existing `SectionMarker` entity, `SectionMarkerDao`, and `SectionType` enum with zero Room schema changes and zero changes to `ProgressionAnalyzer` or `PairingEngine`.
+Successfully fixed the layout regression in the Chords inspector (`ChordInspectorDialog.kt`) where the `CANCEL` / `APPLY` footer was missing and vertical scrolling was blocked.
 
 ## Changes
 
-### [core-data] & [feature-pianoroll]
+### [feature-chords]
 
-#### [DatabaseModule.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-data/src/main/kotlin/com/reasontouch/core/data/DatabaseModule.kt) & [SessionRepository.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-data/src/main/kotlin/com/reasontouch/core/data/SessionRepository.kt)
-- Provided `SectionMarkerDao` and exposed reactive section marker flow / CRUD operations in `SessionRepository`.
-
-#### [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
-- Exposed `sectionMarkers` Flow and helper methods `setSectionMarker()` and `clearSectionMarker()`.
-
-#### [SectionPickerDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/components/SectionPickerDialog.kt) [NEW]
-- Created light-weight section picker dialog allowing users to assign, change, or clear section types (`INTRO`, `VERSE`, `PRE_CHORUS`, `CHORUS`, `BRIDGE`, `SOLO`, `OUTRO`, `CUSTOM`) plus custom text labels.
-
-#### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
-- Rendered section badges / `+TAG` buttons on each bar chip in the `INSPECT:` strip and integrated `SectionPickerDialog`.
+#### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt)
+- Restructured `ChordInspectorDialog` to match the working inspector shell pattern: bounded outer height (`heightIn(max = 640.dp)`), pinned header row at top, scrollable body (`Modifier.weight(1f).verticalScroll()`), and pinned `CANCEL` / `APPLY` footer row anchored at the bottom outside the scroll area.
+- Verified that Lead, Bass, and Pad inspector files were left untouched.
 
 ## Verification Results
 

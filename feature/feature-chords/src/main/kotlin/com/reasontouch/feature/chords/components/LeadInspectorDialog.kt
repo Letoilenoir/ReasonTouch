@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.reasontouch.core.composition.SectionType
 import com.reasontouch.core.playback.GrooveModifierState
 import com.reasontouch.core.playback.InspectorState
 import com.reasontouch.core.ui.components.InspectorControlPanel
@@ -29,6 +30,8 @@ import com.reasontouch.feature.chords.LeadPresets
 fun LeadInspectorDialog(
     barIndex: Int,
     inspectorState: InspectorState,
+    initialSectionType: SectionType? = null,
+    onApplySection: ((SectionType?) -> Unit)? = null,
     onTranspose: (Int) -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
     onAddBar: (() -> Unit)? = null,
@@ -37,6 +40,7 @@ fun LeadInspectorDialog(
 ) {
     val skin = ReasonTouchTheme.skin
     var selectedPresetKey by remember { mutableStateOf(LeadPresets.all.keys.first()) }
+    var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
 
     Box(
         modifier = Modifier
@@ -93,7 +97,9 @@ fun LeadInspectorDialog(
                     inspectorState = inspectorState,
                     onTransposeChange = { delta -> onTranspose(delta) },
                     onGrooveChange = onGrooveChange,
-                    onAddBar = onAddBar
+                    onAddBar = onAddBar,
+                    currentSectionType = draftSectionType,
+                    onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
                 )
 
                 Spacer(Modifier.height(skin.paddingMedium))
@@ -144,6 +150,7 @@ fun LeadInspectorDialog(
                         .weight(1f)
                         .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
                         .clickable {
+                            onApplySection?.invoke(draftSectionType)
                             onApplyPreset(selectedPresetKey)
                             onDismiss()
                         }

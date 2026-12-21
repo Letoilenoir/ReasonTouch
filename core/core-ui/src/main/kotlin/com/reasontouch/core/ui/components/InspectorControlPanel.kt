@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.reasontouch.core.composition.SectionType
 import com.reasontouch.core.playback.GridSubdivisionEnum
 import com.reasontouch.core.playback.GrooveModifierState
 import com.reasontouch.core.playback.InspectorState
@@ -27,6 +30,8 @@ fun InspectorControlPanel(
     onTransposeChange: (Int) -> Unit,
     onGrooveChange: (GrooveModifierState) -> Unit,
     onAddBar: (() -> Unit)? = null,
+    currentSectionType: SectionType? = null,
+    onSectionSelected: ((SectionType?) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val skin = ReasonTouchTheme.skin
@@ -35,6 +40,45 @@ fun InspectorControlPanel(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // Song Section Selector Row
+        if (onSectionSelected != null) {
+            Text(
+                text = "SONG SECTION",
+                color = skin.textSecondary,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 1.5.sp
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val options = listOf(null) + SectionType.entries.filter { it != SectionType.CUSTOM }
+                items(options) { stype ->
+                    val isSelected = if (stype == null) currentSectionType == null else currentSectionType == stype
+                    val label = stype?.label() ?: "None"
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
+                            .border(1.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(3.dp))
+                            .clickable { onSectionSelected(stype) }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (isSelected) skin.accent else skin.textPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+
         // Transpose Row (Pitched tracks only)
         if (inspectorState.isPitched) {
             Text(

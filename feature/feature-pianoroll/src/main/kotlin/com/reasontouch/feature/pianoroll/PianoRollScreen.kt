@@ -19,6 +19,9 @@ import com.reasontouch.core.playback.InspectorState
 import com.reasontouch.core.playback.GrooveModifierState
 import com.reasontouch.core.playback.GridSubdivisionEnum
 import com.reasontouch.core.playback.ParadiddleModeEnum
+import com.reasontouch.core.composition.SectionType
+import com.reasontouch.feature.chords.SuggestionWorkflow
+import com.reasontouch.feature.chords.coalesceSectionMarkers
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -146,7 +149,6 @@ fun PianoRollScreen(
     var activeBarToInspect by remember { mutableStateOf<Int?>(null) }
     val sectionMarkers by viewModel.sectionMarkers.collectAsState()
     val markerMap = remember(sectionMarkers) { sectionMarkers.associateBy { it.startBar } }
-    var barToTagIndex by remember { mutableStateOf<Int?>(null) }
     var currentSuggestions by remember {
         mutableStateOf<List<com.reasontouch.feature.chords.SuggestionWorkflow.SuggestionOption>>(emptyList())
     }
@@ -354,7 +356,7 @@ fun PianoRollScreen(
                             }
                         }
                         val marker = markerMap[barIdx]
-                        Column(
+                        Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
@@ -381,17 +383,10 @@ fun PianoRollScreen(
                                         viewModel.updateTotalBars(barIdx + 1)
                                     }
                                 }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            if (!isGhost && marker != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(Color(0xFFA78BFA).copy(alpha = 0.3f))
-                                        .clickable { barToTagIndex = barIdx }
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (!isGhost && marker != null) {
                                     Text(
                                         text = marker.displayLabel().uppercase(),
                                         color = Color(0xFFA78BFA),
@@ -400,34 +395,18 @@ fun PianoRollScreen(
                                         fontFamily = FontFamily.Monospace
                                     )
                                 }
-                            } else if (!isGhost) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(Color(0xFF3A3A45))
-                                        .clickable { barToTagIndex = barIdx }
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                ) {
-                                    Text(
-                                        text = "+TAG",
-                                        color = Color(0xFF88889A),
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
+                                Text(
+                                    text = if (isGhost) "Bar ${barIdx + 1}: +" else "Bar ${barIdx + 1}: $label",
+                                    color = when {
+                                        isGhost -> Color(0xFF38BDF8)
+                                        isEditing || isCurrent -> Color.White
+                                        else -> Color(0xFFC8C8D4)
+                                    },
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
-                            Text(
-                                text = if (isGhost) "Bar ${barIdx + 1}: +" else "Bar ${barIdx + 1}: $label",
-                                color = when {
-                                    isGhost -> Color(0xFF38BDF8)
-                                    isEditing || isCurrent -> Color.White
-                                    else -> Color(0xFFC8C8D4)
-                                },
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
-                            )
                         }
                     }
                 }
@@ -445,24 +424,6 @@ fun PianoRollScreen(
                 viewModel = viewModel,
                 modifier  = Modifier.fillMaxSize()
             )
-
-            if (barToTagIndex != null) {
-                val targetBar = barToTagIndex!!
-                val currentMarker = markerMap[targetBar]
-                com.reasontouch.feature.pianoroll.components.SectionPickerDialog(
-                    barIndex = targetBar,
-                    currentMarker = currentMarker,
-                    onSelect = { type, customLabel ->
-                        viewModel.setSectionMarker(targetBar, type, customLabel)
-                        barToTagIndex = null
-                    },
-                    onClear = {
-                        viewModel.clearSectionMarker(targetBar)
-                        barToTagIndex = null
-                    },
-                    onDismiss = { barToTagIndex = null }
-                )
-            }
 
             if (activeBarToInspect != null) {
                 val barIdx = activeBarToInspect!!
@@ -496,6 +457,10 @@ fun PianoRollScreen(
                         activeBarToInspect = null
                     }
                 }
+                val initialSec = markerMap[barIdx]?.let { SectionType.fromString(it.type) }
+                val onApplySec: (SectionType?) -> Unit = { type ->
+                    if (type != null) viewModel.setSectionMarker(barIdx, type) else viewModel.clearSectionMarker(barIdx)
+                }
 
                 when (activeTrackName) {
                     "CHORD" -> com.reasontouch.feature.chords.components.ChordInspectorDialog(
@@ -504,6 +469,8 @@ fun PianoRollScreen(
                         key = key,
                         currentStrumPattern = chordEvent?.strumPatternId?.toStepPattern(),
                         inspectorState = inspectorState,
+                        initialSectionType = initialSec,
+                        onApplySection = onApplySec,
                         onSubstitute = { newTheoryChord, strumPattern ->
                             viewModel.recordSnapshot()
                             chordViewModel.substituteChord(barIdx, newTheoryChord, strumPattern) { viewModel.refreshNotes() }
@@ -523,6 +490,8 @@ fun PianoRollScreen(
                         barIndex = barIdx,
                         currentStyle = null,
                         inspectorState = inspectorState,
+                        initialSectionType = initialSec,
+                        onApplySection = onApplySec,
                         onTranspose = onTranspose,
                         onGrooveChange = onGrooveChange,
                         onAddBar = onAddBar,
@@ -552,6 +521,8 @@ fun PianoRollScreen(
                     "LEAD" -> com.reasontouch.feature.chords.components.LeadInspectorDialog(
                         barIndex = barIdx,
                         inspectorState = inspectorState,
+                        initialSectionType = initialSec,
+                        onApplySection = onApplySec,
                         onTranspose = onTranspose,
                         onGrooveChange = onGrooveChange,
                         onAddBar = onAddBar,
@@ -566,6 +537,12 @@ fun PianoRollScreen(
                         barIndex = barIdx,
                         currentChord = chordEvent,
                         inspectorState = inspectorState,
+                        initialSectionType = initialSec,
+                        onApplySection = onApplySec,
+                        selectedArchetype = session?.padArchetype ?: com.reasontouch.core.data.PadArchetype.SUSTAINED_SWELL,
+                        onArchetypeSelected = { archetype ->
+                            chordViewModel.updatePadArchetype(archetype)
+                        },
                         onTranspose = onTranspose,
                         onGrooveChange = onGrooveChange,
                         onAddBar = onAddBar,
@@ -591,7 +568,7 @@ fun PianoRollScreen(
                 },
                 suggestions          = currentSuggestions,
                 onRequestSuggestions = {
-                    scope.launch { currentSuggestions = viewModel.suggestNextOptions() }
+                    scope.launch { currentSuggestions = SuggestionWorkflow.suggestNextOptionsWithPhrases(chords, null, sectionMarkers) }
                 },
                 onOptionSelected     = { intentType, phraseIndex, customPattern, customSpeed ->
                     currentSuggestions
@@ -600,11 +577,20 @@ fun PianoRollScreen(
                         ?.getOrNull(phraseIndex)
                         ?.let { phrase ->
                             viewModel.recordSnapshot()
+                            val sourceRange = if (intentType == PairingType.REPEAT && sectionMarkers.isNotEmpty()) {
+                                val totalBars = chords.maxOfOrNull { it.barIndex + 1 } ?: chords.size
+                                val coalesced = coalesceSectionMarkers(sectionMarkers, totalBars)
+                                coalesced.getOrNull(phraseIndex)?.second?.let { barRange ->
+                                    barRange.start..barRange.end - 1
+                                }
+                            } else null
+
                             chordViewModel.addPhrase(
                                 generatedProgression = phrase,
                                 pairingType = intentType,
                                 customStrumPattern = customPattern,
-                                customStrumSpeed = customSpeed
+                                customStrumSpeed = customSpeed,
+                                sourceBarRange = sourceRange
                             ) {
                                 viewModel.refreshNotes()
                             }

@@ -24,4 +24,5 @@ dependencies {
     api(project(":core:core-midi"))
     implementation(project(":core:core-playback"))
     implementation(project(":core:core-data"))
+    implementation(project(":core:core-composition"))
 }

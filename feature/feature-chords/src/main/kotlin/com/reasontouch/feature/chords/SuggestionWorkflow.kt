@@ -83,84 +83,136 @@ object SuggestionWorkflow {
         PairingType.SURPRISE  -> CompositionIntent.SURPRISE
     }
 
-/**
- * One ranked intent paired with its generated phrase candidates. Used by the multi-option
- * SUGGEST NEXT dialog -- IntentOption alone (from PairingEngine) doesn't carry phrases,
- * since phrase generation is a SuggestionWorkflow-level concern, not a PairingEngine one.
- */
-data class SuggestionOption(
-    val option: IntentOption,
-    val phrases: List<GeneratedProgression>
-)
+    /**
+     * One ranked intent paired with its generated phrase candidates.
+     */
+    data class SuggestionOption(
+        val option: IntentOption,
+        val phrases: List<GeneratedProgression>
+    )
 
-/**
- * Multi-option entry point for the SUGGEST NEXT dialog. Computes the analysis once, then
- * generates phrases for every ranked intent (not just the top one) so the dialog can offer
- * intent-level choice per the 2026-08-03 design note ("if we impose a decision on the user,
- * we are effectively building the composition for them").
- *
- * Falls back to a single-entry list (empty phrases) for the same two edge cases
- * suggestNextSection() handles -- empty progression / undetected key -- so callers can
- * treat the dialog's input uniformly rather than special-casing "no options yet".
- */
-fun suggestNextOptionsWithPhrases(progression: List<ChordEvent>, mood: String? = null): List<SuggestionOption> {
-    if (progression.isEmpty()) {
-        val fallback = IntentOption(
-            type = PairingType.CONTINUE,
-            suggestedBars = 4,
-            confidence = 0.5f,
-            rationale = "No progression yet - start with any 4-bar section",
-            isAboveThreshold = true
-        )
-        return listOf(SuggestionOption(fallback, emptyList()))
-    }
-
-    val chordNames = progression.map { it.chordName.substringBefore(" ") }
-    val detectedKey = KeyDetector.detect(chordNames).firstOrNull()
-    if (detectedKey == null) {
-        val fallback = IntentOption(
-            type = PairingType.CONTINUE,
-            suggestedBars = 4,
-            confidence = 0.3f,
-            rationale = "Could not detect key",
-            isAboveThreshold = false
-        )
-        return listOf(SuggestionOption(fallback, emptyList()))
-    }
-
-    val analysis = ProgressionAnalyzer.analyze(progression, detectedKey, mood)
-    val decisionSet = PairingEngine.suggestNextMulti(analysis)
-
-    val lastPhraseLength = progression.lastOrNull()?.phraseLength ?: 4
-
-    return decisionSet.options.map { option ->
-        val effectiveBars = if (option.type == PairingType.REPEAT) lastPhraseLength else option.suggestedBars
-        val phrases = if (option.type == PairingType.REPEAT) {
-            val phraseLen = progression.lastOrNull()?.phraseLength ?: 4
-            val chunks = progression.chunked(phraseLen)
-            chunks.mapIndexedNotNull { chunkIdx, chunk ->
-                val theoryChords = chunk.mapNotNull { MusicTheory.parseChordName(it.chordName) }
-                val labels = chunk.map { it.chordName }
-                if (theoryChords.isNotEmpty()) {
-                    GeneratedProgression(
-                        chords = theoryChords,
-                        confidence = 0.90f - (chunkIdx * 0.05f),
-                        explanation = "Repeat Phrase ${chunkIdx + 1} (${labels.joinToString(" – ")})"
-                    )
-                } else null
-            }
-        } else {
-            val request = ProgressionGenerationRequest(
-                sourceAnalysis = analysis,
-                sourceProgression = progression,
-                primaryIntent = option.type.toCompositionIntent(),
-                targetSection = null,
-                targetEnergy = null,
-                preferredLength = effectiveBars
+    /**
+     * Multi-option entry point for the SUGGEST NEXT dialog.
+     */
+    fun suggestNextOptionsWithPhrases(
+        progression: List<ChordEvent>,
+        mood: String? = null,
+        sectionMarkers: List<com.reasontouch.core.composition.SectionMarker> = emptyList()
+    ): List<SuggestionOption> {
+        if (progression.isEmpty()) {
+            val fallback = IntentOption(
+                type = PairingType.CONTINUE,
+                suggestedBars = 4,
+                confidence = 0.5f,
+                rationale = "No progression yet - start with any 4-bar section",
+                isAboveThreshold = true
             )
-            ProgressionGenerator.generate(request)
+            return listOf(SuggestionOption(fallback, emptyList()))
         }
-        SuggestionOption(option = option.copy(suggestedBars = effectiveBars), phrases = phrases)
+
+        val chordNames = progression.map { it.chordName.substringBefore(" ") }
+        val detectedKey = KeyDetector.detect(chordNames).firstOrNull()
+        if (detectedKey == null) {
+            val fallback = IntentOption(
+                type = PairingType.CONTINUE,
+                suggestedBars = 4,
+                confidence = 0.3f,
+                rationale = "Could not detect key",
+                isAboveThreshold = false
+            )
+            return listOf(SuggestionOption(fallback, emptyList()))
+        }
+
+        val analysis = ProgressionAnalyzer.analyze(progression, detectedKey, mood)
+        val decisionSet = PairingEngine.suggestNextMulti(analysis)
+
+        val lastPhraseLength = progression.lastOrNull()?.phraseLength ?: 4
+
+        return decisionSet.options.map { option ->
+            val effectiveBars = if (option.type == PairingType.REPEAT) {
+                if (sectionMarkers.isNotEmpty()) {
+                    val totalBars = progression.maxOfOrNull { it.barIndex + 1 } ?: progression.size
+                    val coalesced = coalesceSectionMarkers(sectionMarkers, totalBars)
+                    val firstRange = coalesced.firstOrNull()?.second ?: BarRange(0, lastPhraseLength)
+                    firstRange.length
+                } else {
+                    lastPhraseLength
+                }
+            } else {
+                option.suggestedBars
+            }
+
+            val phrases = if (option.type == PairingType.REPEAT) {
+                if (sectionMarkers.isNotEmpty()) {
+                    val totalBars = progression.maxOfOrNull { it.barIndex + 1 } ?: progression.size
+                    val coalesced = coalesceSectionMarkers(sectionMarkers, totalBars)
+                    coalesced.mapIndexedNotNull { idx, (marker, barRange) ->
+                        val sourceBars = progression.filter { it.barIndex in barRange }
+                        val theoryChords = sourceBars.mapNotNull { MusicTheory.parseChordName(it.chordName) }
+                        val label = marker.displayLabel()
+                        if (theoryChords.isNotEmpty()) {
+                            GeneratedProgression(
+                                chords = theoryChords,
+                                confidence = 0.95f - (idx * 0.05f),
+                                explanation = "Repeat $label (Bars ${barRange.start + 1}–${barRange.end})"
+                            )
+                        } else null
+                    }
+                } else {
+                    val phraseLen = progression.lastOrNull()?.phraseLength ?: 4
+                    val chunks = progression.chunked(phraseLen)
+                    chunks.mapIndexedNotNull { chunkIdx, chunk ->
+                        val theoryChords = chunk.mapNotNull { MusicTheory.parseChordName(it.chordName) }
+                        val labels = chunk.map { it.chordName }
+                        if (theoryChords.isNotEmpty()) {
+                            GeneratedProgression(
+                                chords = theoryChords,
+                                confidence = 0.90f - (chunkIdx * 0.05f),
+                                explanation = "Repeat Phrase ${chunkIdx + 1} (${labels.joinToString(" – ")})"
+                            )
+                        } else null
+                    }
+                }
+            } else {
+                val request = ProgressionGenerationRequest(
+                    sourceAnalysis = analysis,
+                    sourceProgression = progression,
+                    primaryIntent = option.type.toCompositionIntent(),
+                    targetSection = null,
+                    targetEnergy = null,
+                    preferredLength = effectiveBars
+                )
+                ProgressionGenerator.generate(request)
+            }
+            SuggestionOption(option = option.copy(suggestedBars = effectiveBars), phrases = phrases)
+        }
     }
 }
+
+data class BarRange(val start: Int, val end: Int) { // inclusive start, exclusive end
+    val length: Int get() = end - start
+    operator fun contains(barIndex: Int): Boolean = barIndex in start until end
+}
+
+fun coalesceSectionMarkers(markers: List<com.reasontouch.core.composition.SectionMarker>, totalBars: Int): List<Pair<com.reasontouch.core.composition.SectionMarker, BarRange>> {
+    if (markers.isEmpty()) return emptyList()
+    val sorted = markers.sortedBy { it.startBar }
+    val coalesced = mutableListOf<Triple<com.reasontouch.core.composition.SectionMarker, Int, Int>>()
+
+    for (marker in sorted) {
+        val last = coalesced.lastOrNull()
+        if (last != null && last.first.type == marker.type && last.first.customLabel == marker.customLabel) {
+            coalesced[coalesced.size - 1] = Triple(last.first, last.second, marker.startBar)
+        } else {
+            coalesced.add(Triple(marker, marker.startBar, marker.startBar))
+        }
+    }
+
+    val result = mutableListOf<Pair<com.reasontouch.core.composition.SectionMarker, BarRange>>()
+    for (i in coalesced.indices) {
+        val (marker, startBar, _) = coalesced[i]
+        val endBar = if (i + 1 < coalesced.size) coalesced[i + 1].second else totalBars
+        result.add(marker to BarRange(startBar, endBar))
+    }
+    return result
 }

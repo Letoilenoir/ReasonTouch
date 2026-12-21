@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +20,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.reasontouch.core.composition.SectionType
 import com.reasontouch.core.data.ChordEvent
 import com.reasontouch.core.playback.GrooveModifierState
 import com.reasontouch.core.playback.InspectorState
@@ -32,6 +35,8 @@ fun ChordInspectorDialog(
     key: KeyCandidate?,
     currentStrumPattern: StepPattern?,
     inspectorState: InspectorState,
+    initialSectionType: SectionType? = null,
+    onApplySection: ((SectionType?) -> Unit)? = null,
     onSubstitute: (TheoryChord, StepPattern?) -> Unit,
     onTranspose: (Int) -> Unit,
     onInvert: () -> Unit,
@@ -45,6 +50,7 @@ fun ChordInspectorDialog(
     var selectedStrum by remember { mutableStateOf(currentStrumPattern ?: StrumPatterns.all.values.first()) }
     var isCustomizing by remember { mutableStateOf(false) }
     var customSteps by remember { mutableStateOf(selectedStrum.steps) }
+    var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
 
     val suggestions = remember(currentChord, key) {
         val root = key?.root ?: NoteClass.C
@@ -62,13 +68,17 @@ fun ChordInspectorDialog(
         Box(
             modifier = Modifier
                 .width(620.dp)
+                .heightIn(max = 640.dp)
                 .clip(RoundedCornerShape(skin.cornerRadiusMedium))
                 .background(skin.panel)
                 .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusMedium))
                 .clickable(enabled = false) {}
                 .padding(skin.paddingLarge)
         ) {
-            Column {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // 1. Pinned Header Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -98,113 +108,130 @@ fun ChordInspectorDialog(
                 }
                 Spacer(Modifier.height(skin.paddingMedium))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(skin.paddingLarge)
+                // 2. Scrollable Body
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(skin.paddingMedium)
                 ) {
-                    // LEFT COLUMN: Chord Harmony & Manual Picker
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "SUGGESTED SUBSTITUTIONS", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
-                        Spacer(Modifier.height(6.dp))
-                        LazyColumn(modifier = Modifier.height(110.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            items(suggestions) { chord ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(skin.cornerRadiusSmall))
-                                        .background(skin.panelAlt)
-                                        .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                                        .clickable { onSubstitute(chord, selectedStrum); onDismiss() }
-                                        .padding(horizontal = skin.paddingMedium, vertical = 6.dp)
-                                ) {
-                                    Text(text = chord.label, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(skin.paddingLarge)
+                    ) {
+                        // LEFT COLUMN: Chord Harmony & Manual Picker
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = "SUGGESTED SUBSTITUTIONS", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
+                            Spacer(Modifier.height(6.dp))
+                            LazyColumn(modifier = Modifier.height(110.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                items(suggestions) { chord ->
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(skin.cornerRadiusSmall))
+                                            .background(skin.panelAlt)
+                                            .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
+                                            .clickable {
+                                                selectedRoot = MusicTheory.parseChordName(chord.label)?.root ?: selectedRoot
+                                                selectedQuality = MusicTheory.parseChordName(chord.label)?.quality ?: selectedQuality
+                                            }
+                                            .padding(horizontal = skin.paddingMedium, vertical = 6.dp)
+                                    ) {
+                                        Text(text = chord.label, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    }
                                 }
                             }
-                        }
 
-                        Spacer(Modifier.height(skin.paddingMedium))
-                        Text(text = "MANUAL PICKER", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
-                        Spacer(Modifier.height(4.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            items(NoteClass.entries.toList()) { note ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .background(if (selectedRoot == note) skin.accent else skin.panelAlt, RoundedCornerShape(3.dp))
-                                        .clickable { selectedRoot = note },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(text = note.label, color = if (selectedRoot == note) Color.Black else skin.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(skin.paddingMedium))
+                            Text(text = "MANUAL PICKER", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
+                            Spacer(Modifier.height(4.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                items(NoteClass.entries.toList()) { note ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .background(if (selectedRoot == note) skin.accent else skin.panelAlt, RoundedCornerShape(3.dp))
+                                            .clickable { selectedRoot = note },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(text = note.label, color = if (selectedRoot == note) Color.Black else skin.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            items(ChordQuality.entries.toList()) { quality ->
-                                Box(
-                                    modifier = Modifier
-                                        .background(if (selectedQuality == quality) skin.accent else skin.panelAlt, RoundedCornerShape(3.dp))
-                                        .clickable { selectedQuality = quality }
-                                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(text = quality.label, color = if (selectedQuality == quality) Color.Black else skin.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(4.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                items(ChordQuality.entries.toList()) { quality ->
+                                    Box(
+                                        modifier = Modifier
+                                            .background(if (selectedQuality == quality) skin.accent else skin.panelAlt, RoundedCornerShape(3.dp))
+                                            .clickable { selectedQuality = quality }
+                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(text = quality.label, color = if (selectedQuality == quality) Color.Black else skin.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
-                        }
 
-                        Spacer(Modifier.height(skin.paddingMedium))
-                        InspectorControlPanel(
-                            inspectorState = inspectorState,
-                            onTransposeChange = { delta -> onTranspose(delta); onDismiss() },
-                            onGrooveChange = onGrooveChange,
-                            onAddBar = onAddBar?.let { { it(); onDismiss() } }
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Box(modifier = Modifier.fillMaxWidth().background(skin.panelAlt, RoundedCornerShape(3.dp)).border(1.dp, skin.border, RoundedCornerShape(3.dp)).clickable { onInvert(); onDismiss() }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) { Text("INVERT CHORD", color = skin.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                    }
-
-                    // RIGHT COLUMN: Strum Pattern Selection
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(text = "STRUM PATTERN", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
-                            Text(
-                                text = "✎ Customize",
-                                color = skin.accent,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable {
-                                    customSteps = selectedStrum.steps
-                                    isCustomizing = true
-                                }
+                            Spacer(Modifier.height(skin.paddingMedium))
+                            InspectorControlPanel(
+                                inspectorState = inspectorState,
+                                onTransposeChange = { delta -> onTranspose(delta) },
+                                onGrooveChange = onGrooveChange,
+                                onAddBar = onAddBar,
+                                currentSectionType = draftSectionType,
+                                onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
                             )
+                            Spacer(Modifier.height(4.dp))
+                            Box(modifier = Modifier.fillMaxWidth().background(skin.panelAlt, RoundedCornerShape(3.dp)).border(1.dp, skin.border, RoundedCornerShape(3.dp)).clickable {
+                                onApplySection?.invoke(draftSectionType)
+                                onInvert()
+                                onDismiss()
+                            }.padding(vertical = 6.dp), contentAlignment = Alignment.Center) { Text("INVERT CHORD", color = skin.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                         }
-                        Spacer(Modifier.height(6.dp))
-                        LazyColumn(modifier = Modifier.height(210.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            items(StrumPatterns.all.entries.toList()) { (patName, pattern) ->
-                                val isSelected = selectedStrum.id == pattern.id
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(skin.cornerRadiusSmall))
-                                        .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
-                                        .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                                        .clickable { selectedStrum = pattern }
-                                        .padding(horizontal = skin.paddingMedium, vertical = 6.dp)
-                                ) {
-                                    Text(text = patName, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+
+                        // RIGHT COLUMN: Strum Pattern Selection
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(text = "STRUM PATTERN", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
+                                Text(
+                                    text = "✎ Customize",
+                                    color = skin.accent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clickable {
+                                        customSteps = selectedStrum.steps
+                                        isCustomizing = true
+                                    }
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            LazyColumn(modifier = Modifier.height(210.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                items(StrumPatterns.all.entries.toList()) { (patName, pattern) ->
+                                    val isSelected = selectedStrum.id == pattern.id
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(skin.cornerRadiusSmall))
+                                            .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
+                                            .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
+                                            .clickable { selectedStrum = pattern }
+                                            .padding(horizontal = skin.paddingMedium, vertical = 6.dp)
+                                    ) {
+                                        Text(text = patName, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(skin.paddingLarge))
-
+                // 3. Pinned Footer Row (CANCEL / APPLY)
+                Spacer(Modifier.height(skin.paddingMedium))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(skin.paddingMedium)
@@ -225,6 +252,7 @@ fun ChordInspectorDialog(
                             .weight(1f)
                             .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
                             .clickable {
+                                onApplySection?.invoke(draftSectionType)
                                 onSubstitute(TheoryChord(selectedRoot, selectedQuality), selectedStrum)
                                 onDismiss()
                             }
@@ -300,6 +328,7 @@ fun ChordInspectorDialog(
                                     .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
                                     .clickable {
                                         val customPattern = StepPattern(steps = customSteps)
+                                        onApplySection?.invoke(draftSectionType)
                                         onSubstitute(TheoryChord(selectedRoot, selectedQuality), customPattern)
                                         onDismiss()
                                     }

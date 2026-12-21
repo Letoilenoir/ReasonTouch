@@ -5,6 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reasontouch.core.data.*
+import com.reasontouch.core.composition.SectionMarker
+import com.reasontouch.core.composition.SectionType
 import com.reasontouch.core.audio.Sf2Player
 import com.reasontouch.core.audio.SynthEngine
 import com.reasontouch.core.midi.StepState
@@ -889,6 +891,7 @@ class ChordViewModel @Inject constructor(
         pairingType: PairingType? = null,
         customStrumPattern: StepPattern? = null,
         customStrumSpeed: Double? = null,
+        sourceBarRange: IntRange? = null,
         onComplete: () -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -911,10 +914,27 @@ class ChordViewModel @Inject constructor(
             val phraseLength = generatedProgression.chords.size
 
             if (pairingType == PairingType.REPEAT) {
-                val sourceBars = currentProgression.takeLast(generatedProgression.chords.size)
+                val sourceBars = if (sourceBarRange != null) {
+                    currentProgression.filter { it.barIndex in sourceBarRange }
+                } else {
+                    currentProgression.takeLast(generatedProgression.chords.size)
+                }
+
                 if (sourceBars.isNotEmpty()) {
-                    val phraseId = UUID.randomUUID().toString()
-                    val phraseLength = generatedProgression.chords.size
+                    val actualPhraseLength = sourceBars.size
+
+                    val sourceStartBar = sourceBars.first().barIndex
+                    val existingMarkers = repository.getMarkersForSessionOnce(sessionId)
+                    val sourceMarker = existingMarkers.firstOrNull { it.startBar == sourceStartBar }
+                    if (sourceMarker != null) {
+                        val newMarker = SectionMarker.create(
+                            sessionId = sessionId,
+                            startBar = startBarIndex,
+                            type = SectionType.fromString(sourceMarker.type),
+                            customLabel = sourceMarker.customLabel
+                        )
+                        repository.insertMarker(newMarker)
+                    }
 
                     sourceBars.forEachIndexed { index, sourceChord ->
                         val barIndex = startBarIndex + index
@@ -927,7 +947,7 @@ class ChordViewModel @Inject constructor(
                             strumPatternId = effectivePattern.toChordEventString(),
                             strumSpeedValue = effectiveSpeed,
                             phraseId = phraseId,
-                            phraseLength = phraseLength
+                            phraseLength = actualPhraseLength
                         )
                         repository.saveChord(chordEvent)
 
@@ -1023,8 +1043,14 @@ class ChordViewModel @Inject constructor(
                 repository.saveNotes(newNotes)
             }
 
+            val addedCount = if (pairingType == PairingType.REPEAT) {
+                sourceBarRange?.let { it.last - it.first + 1 } ?: generatedProgression.chords.size
+            } else {
+                generatedProgression.chords.size
+            }
+
             val updatedSession = currentSession?.copy(
-                totalBars = startBarIndex + generatedProgression.chords.size
+                totalBars = startBarIndex + addedCount
             )
             if (updatedSession != null) {
                 repository.updateSession(updatedSession)

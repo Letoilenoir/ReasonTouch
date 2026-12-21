@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.reasontouch.core.composition.SectionType
 import com.reasontouch.core.data.ChordEvent
 import com.reasontouch.core.data.PadArchetype
 import com.reasontouch.core.data.PadPreset
@@ -34,6 +35,8 @@ fun PadInspectorDialog(
     barIndex: Int,
     currentChord: ChordEvent?,
     inspectorState: InspectorState,
+    initialSectionType: SectionType? = null,
+    onApplySection: ((SectionType?) -> Unit)? = null,
     selectedArchetype: PadArchetype = PadArchetype.SUSTAINED_SWELL,
     onArchetypeSelected: (PadArchetype) -> Unit = {},
     onPresetSelected: (PadPreset) -> Unit = {},
@@ -48,6 +51,7 @@ fun PadInspectorDialog(
     var selectedPreset by remember { mutableStateOf<PadPreset?>(null) }
     val baseChord = currentChord?.let { MusicTheory.parseChordName(it.chordName) } ?: TheoryChord(NoteClass.C, ChordQuality.MAJ)
     var selectedVoicing by remember { mutableStateOf<TheoryChord?>(null) }
+    var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
 
     val alternatives = listOf(
         TheoryChord(baseChord.root, ChordQuality.MAJ),
@@ -165,7 +169,9 @@ fun PadInspectorDialog(
                     inspectorState = inspectorState,
                     onTransposeChange = { delta -> onTranspose(delta) },
                     onGrooveChange = onGrooveChange,
-                    onAddBar = onAddBar
+                    onAddBar = onAddBar,
+                    currentSectionType = draftSectionType,
+                    onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
                 )
 
                 Spacer(Modifier.height(skin.paddingMedium))
@@ -224,6 +230,7 @@ fun PadInspectorDialog(
                         .background(if (selectedVoicing != null) skin.accent else skin.panelAlt, RoundedCornerShape(skin.cornerRadiusSmall))
                         .clickable(enabled = selectedVoicing != null) {
                             if (selectedVoicing != null) {
+                                onApplySection?.invoke(draftSectionType)
                                 onApplyVoicing(selectedVoicing!!)
                                 onDismiss()
                             }
