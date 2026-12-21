@@ -45,12 +45,16 @@ fun ChordInspectorDialog(
     onDismiss: () -> Unit
 ) {
     val skin = ReasonTouchTheme.skin
-    var selectedRoot by remember { mutableStateOf(key?.root ?: NoteClass.C) }
-    var selectedQuality by remember { mutableStateOf(ChordQuality.MAJ) }
-    var selectedStrum by remember { mutableStateOf(currentStrumPattern ?: StrumPatterns.all.values.first()) }
+    val parsedChord = remember(barIndex, currentChord) {
+        currentChord?.let { MusicTheory.parseChordName(it.chordName) }
+    }
+    var selectedRoot by remember(barIndex, currentChord) { mutableStateOf(parsedChord?.root ?: key?.root ?: NoteClass.C) }
+    var selectedQuality by remember(barIndex, currentChord) { mutableStateOf(parsedChord?.quality ?: ChordQuality.MAJ) }
+    var selectedStrum by remember(barIndex, currentChord) { mutableStateOf(currentStrumPattern ?: StrumPatterns.all.values.first()) }
     var isCustomizing by remember { mutableStateOf(false) }
     var customSteps by remember { mutableStateOf(selectedStrum.steps) }
     var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
+    var hasEditedChord by remember(barIndex, currentChord) { mutableStateOf(false) }
 
     val suggestions = remember(currentChord, key) {
         val root = key?.root ?: NoteClass.C
@@ -125,15 +129,21 @@ fun ChordInspectorDialog(
                             Spacer(Modifier.height(6.dp))
                             LazyColumn(modifier = Modifier.height(110.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 items(suggestions) { chord ->
+                                    val isSelected = selectedRoot == MusicTheory.parseChordName(chord.label)?.root &&
+                                            selectedQuality == MusicTheory.parseChordName(chord.label)?.quality
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(skin.cornerRadiusSmall))
-                                            .background(skin.panelAlt)
-                                            .border(1.dp, skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
+                                            .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
+                                            .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
                                             .clickable {
-                                                selectedRoot = MusicTheory.parseChordName(chord.label)?.root ?: selectedRoot
-                                                selectedQuality = MusicTheory.parseChordName(chord.label)?.quality ?: selectedQuality
+                                                val parsed = MusicTheory.parseChordName(chord.label)
+                                                if (parsed != null) {
+                                                    selectedRoot = parsed.root
+                                                    selectedQuality = parsed.quality
+                                                    hasEditedChord = true
+                                                }
                                             }
                                             .padding(horizontal = skin.paddingMedium, vertical = 6.dp)
                                     ) {
@@ -151,7 +161,10 @@ fun ChordInspectorDialog(
                                         modifier = Modifier
                                             .size(28.dp)
                                             .background(if (selectedRoot == note) skin.accent else skin.panelAlt, RoundedCornerShape(3.dp))
-                                            .clickable { selectedRoot = note },
+                                            .clickable {
+                                                selectedRoot = note
+                                                hasEditedChord = true
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(text = note.label, color = if (selectedRoot == note) Color.Black else skin.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -164,7 +177,10 @@ fun ChordInspectorDialog(
                                     Box(
                                         modifier = Modifier
                                             .background(if (selectedQuality == quality) skin.accent else skin.panelAlt, RoundedCornerShape(3.dp))
-                                            .clickable { selectedQuality = quality }
+                                            .clickable {
+                                                selectedQuality = quality
+                                                hasEditedChord = true
+                                            }
                                             .padding(horizontal = 6.dp, vertical = 4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -176,9 +192,9 @@ fun ChordInspectorDialog(
                             Spacer(Modifier.height(skin.paddingMedium))
                             InspectorControlPanel(
                                 inspectorState = inspectorState,
-                                onTransposeChange = { delta -> onTranspose(delta) },
+                                onTransposeChange = { delta -> onTranspose(delta); onDismiss() },
                                 onGrooveChange = onGrooveChange,
-                                onAddBar = onAddBar,
+                                onAddBar = onAddBar?.let { { it(); onDismiss() } },
                                 currentSectionType = draftSectionType,
                                 onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
                             )
@@ -219,7 +235,10 @@ fun ChordInspectorDialog(
                                             .clip(RoundedCornerShape(skin.cornerRadiusSmall))
                                             .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
                                             .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                                            .clickable { selectedStrum = pattern }
+                                            .clickable {
+                                                selectedStrum = pattern
+                                                hasEditedChord = true
+                                            }
                                             .padding(horizontal = skin.paddingMedium, vertical = 6.dp)
                                     ) {
                                         Text(text = patName, color = skin.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -253,7 +272,9 @@ fun ChordInspectorDialog(
                             .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
                             .clickable {
                                 onApplySection?.invoke(draftSectionType)
-                                onSubstitute(TheoryChord(selectedRoot, selectedQuality), selectedStrum)
+                                if (hasEditedChord || currentChord == null) {
+                                    onSubstitute(TheoryChord(selectedRoot, selectedQuality), selectedStrum)
+                                }
                                 onDismiss()
                             }
                             .padding(vertical = 10.dp),

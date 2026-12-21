@@ -1,14 +1,15 @@
-# Walkthrough - ChordInspectorDialog Layout Fix
+# Walkthrough - Chord-Overwrite Bug Fix in ChordInspectorDialog
 
-Successfully fixed the layout regression in the Chords inspector (`ChordInspectorDialog.kt`) where the `CANCEL` / `APPLY` footer was missing and vertical scrolling was blocked.
+Successfully resolved the chord-overwrite bug in `ChordInspectorDialog` where opening an existing bar (such as Bar 3: C) defaulted manual picker to C/maj instead of seeding from the active bar, and tapping APPLY after changing SONG SECTION clobbered the existing chord.
 
 ## Changes
 
 ### [feature-chords]
 
 #### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt)
-- Restructured `ChordInspectorDialog` to match the working inspector shell pattern: bounded outer height (`heightIn(max = 640.dp)`), pinned header row at top, scrollable body (`Modifier.weight(1f).verticalScroll()`), and pinned `CANCEL` / `APPLY` footer row anchored at the bottom outside the scroll area.
-- Verified that Lead, Bass, and Pad inspector files were left untouched.
+- Seeded draft root and quality (`selectedRoot`, `selectedQuality`) directly from `currentChord` using `MusicTheory.parseChordName(currentChord.chordName)`.
+- Introduced `hasEditedChord` state tracking (defaulting to `false`), flipping to `true` only upon explicit user selection in manual picker, suggested substitutions, or strum patterns.
+- Updated the APPLY click handler to commit SONG SECTION marker changes while **only** overwriting the bar's chord/notes when `hasEditedChord == true` or `currentChord == null`, successfully preserving existing chords when only tagging sections or adjusting transpose/groove.
 
 ## Verification Results
 
