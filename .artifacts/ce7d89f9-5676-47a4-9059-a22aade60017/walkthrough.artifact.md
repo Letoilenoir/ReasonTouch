@@ -1,15 +1,13 @@
-# Walkthrough - Chord-Overwrite Bug Fix in ChordInspectorDialog
+# Walkthrough - Real-Time Channel Muting Fix (Removing Global Release)
 
-Successfully resolved the chord-overwrite bug in `ChordInspectorDialog` where opening an existing bar (such as Bar 3: C) defaulted manual picker to C/maj instead of seeding from the active bar, and tapping APPLY after changing SONG SECTION clobbered the existing chord.
+Successfully fixed the total-silence regression by removing the global `release()` teardown calls from `muteTrack()` while retaining live per-track mute observation in `Sequencer.kt` via `repository.getTracksForSession(sessionId).first()`.
 
 ## Changes
 
-### [feature-chords]
+### [feature-pianoroll]
 
-#### [ChordInspectorDialog.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-chords/src/main/kotlin/com/reasontouch/feature/chords/components/ChordInspectorDialog.kt)
-- Seeded draft root and quality (`selectedRoot`, `selectedQuality`) directly from `currentChord` using `MusicTheory.parseChordName(currentChord.chordName)`.
-- Introduced `hasEditedChord` state tracking (defaulting to `false`), flipping to `true` only upon explicit user selection in manual picker, suggested substitutions, or strum patterns.
-- Updated the APPLY click handler to commit SONG SECTION marker changes while **only** overwriting the bar's chord/notes when `hasEditedChord == true` or `currentChord == null`, successfully preserving existing chords when only tagging sections or adjusting transpose/groove.
+#### [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
+- Removed global `sf2Player.release()` and `drumSamplePlayer.release()` calls from `muteTrack()`, preserving audio engine state across all channels while successfully updating track mute status in Room.
 
 ## Verification Results
 

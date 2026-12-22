@@ -52,6 +52,7 @@ fun PadInspectorDialog(
     val baseChord = currentChord?.let { MusicTheory.parseChordName(it.chordName) } ?: TheoryChord(NoteClass.C, ChordQuality.MAJ)
     var selectedVoicing by remember { mutableStateOf<TheoryChord?>(null) }
     var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
+    var hasEditedParams by remember(barIndex) { mutableStateOf(false) }
 
     val alternatives = listOf(
         TheoryChord(baseChord.root, ChordQuality.MAJ),
@@ -138,6 +139,7 @@ fun PadInspectorDialog(
                                 .clickable {
                                     selectedPreset = preset
                                     currentArchetype = preset.archetype
+                                    hasEditedParams = true
                                     onArchetypeSelected(preset.archetype)
                                     onPresetSelected(preset)
                                 }
@@ -160,6 +162,7 @@ fun PadInspectorDialog(
                     onArchetypeSelected = { arch ->
                         currentArchetype = arch
                         selectedPreset = null
+                        hasEditedParams = true
                         onArchetypeSelected(arch)
                     }
                 )
@@ -167,8 +170,14 @@ fun PadInspectorDialog(
                 Spacer(Modifier.height(skin.paddingMedium))
                 InspectorControlPanel(
                     inspectorState = inspectorState,
-                    onTransposeChange = { delta -> onTranspose(delta) },
-                    onGrooveChange = onGrooveChange,
+                    onTransposeChange = { delta ->
+                        hasEditedParams = true
+                        onTranspose(delta)
+                    },
+                    onGrooveChange = { newGroove ->
+                        hasEditedParams = true
+                        onGrooveChange(newGroove)
+                    },
                     onAddBar = onAddBar,
                     currentSectionType = draftSectionType,
                     onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
@@ -200,7 +209,10 @@ fun PadInspectorDialog(
                                 .clip(RoundedCornerShape(skin.cornerRadiusSmall))
                                 .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
                                 .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                                .clickable { selectedVoicing = voicing }
+                                .clickable {
+                                    selectedVoicing = voicing
+                                    hasEditedParams = true
+                                }
                                 .padding(horizontal = skin.paddingMedium, vertical = 8.dp)
                         ) {
                             Column {
@@ -227,20 +239,22 @@ fun PadInspectorDialog(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .background(if (selectedVoicing != null) skin.accent else skin.panelAlt, RoundedCornerShape(skin.cornerRadiusSmall))
-                        .clickable(enabled = selectedVoicing != null) {
+                        .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
+                        .clickable {
+                            onApplySection?.invoke(draftSectionType)
                             if (selectedVoicing != null) {
-                                onApplySection?.invoke(draftSectionType)
                                 onApplyVoicing(selectedVoicing!!)
-                                onDismiss()
+                            } else if (hasEditedParams && currentChord != null) {
+                                onApplyVoicing(baseChord)
                             }
+                            onDismiss()
                         }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "APPLY",
-                        color = if (selectedVoicing != null) Color.Black else skin.textMuted,
+                        color = Color.Black,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )

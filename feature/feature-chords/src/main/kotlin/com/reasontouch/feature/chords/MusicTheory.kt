@@ -203,6 +203,12 @@ object MusicTheory {
         }
     }
 
+    /** Returns the 7 pitch classes (semitones 0-11) for a given key root and mode */
+    fun scaleSemitones(root: NoteClass, isMinor: Boolean): List<Int> {
+        val intervals = if (isMinor) MINOR_INTERVALS else MAJOR_INTERVALS
+        return intervals.map { (root.semitone + it) % 12 }
+    }
+
     /** Returns the harmonic function of a scale degree (1-7) */
     fun function(degree: Int, isMinor: Boolean): HarmonicFunction =
         (if (isMinor) MINOR_FUNCTIONS else MAJOR_FUNCTIONS)[degree]

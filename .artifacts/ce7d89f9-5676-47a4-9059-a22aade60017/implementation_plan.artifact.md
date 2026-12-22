@@ -1,27 +1,30 @@
-# Implementation Plan: Natively Embed Section Tag Selector Inside Inspectors
+# Implementation Plan: Real-Time Channel Muting During Active Playback
 
-Integrate the song section tag selector directly into `InspectorControlPanel` (alongside Bar Transpose, Rhythm/Subdivision, and Paradiddle/Modifier) rather than using a separate overlay dialog layer (`SectionPickerDialog`).
+Fix live channel muting during active playback so toggling `M` takes effect immediately (matching the real-time behavior of channel volume sliders) and cleans up active audio voices.
 
 ## User Review Required
 
 > [!IMPORTANT]
 > **Specifications:**
-> 1. **Native Inspector Integration (`InspectorControlPanel.kt`):**
-   - Add a "SONG SECTION" parameter row inside `InspectorControlPanel` displaying the current section tag (e.g., `Verse`, `Chorus`, `Bridge`, or `None`).
-   - Render a compact horizontal scrollable chip row or dropdown selector of available `SectionType` options (`INTRO`, `VERSE`, `PRE_CHORUS`, `CHORUS`, `BRIDGE`, `SOLO`, `OUTRO`, plus `CLEAR / NONE`) directly inside the inspector control panel.
-2. **Cleanup Separate Layer:**
-   - Remove `SectionPickerDialog.kt` and simplify `PianoRollScreen.kt` bar strip click handlers (tapping `+TAG` or section badge can simply open the channel inspector where section tagging is now natively housed).
+> 1. **Trace Volume vs. Mute Paths:**
+   - Volume changes fetch `liveTrack.volume` live inside the playback coroutine just before triggering audio notes.
+   - Mute checks previously only checked `track.muted` once at scheduling time and lacked immediate audio release.
+2. **Wire Live Mute + Clean Release (`Sequencer.kt` & `PianoRollViewModel.kt`):**
+   - Check `liveTrack.muted` live inside the scheduled note coroutine just before playing.
+   - When `muteTrack()` is toggled to muted (`true`), immediately invoke `sf2Player.release()` and `drumSamplePlayer.release()` to instantly silence any sustaining notes or pads.
+3. **Invariants:**
+   - Zero Room schema changes.
+   - `ProgressionAnalyzer` and `PairingEngine` untouched.
 
 ## Proposed Changes
 
-### [core-ui] & [feature-pianoroll]
+### [core-playback] & [feature-pianoroll]
 
-#### [InspectorControlPanel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-ui/src/main/kotlin/com/reasontouch/core/ui/components/InspectorControlPanel.kt)
-- Add section marker state (`currentSection: SectionMarker?`, `onSectionSelected: (SectionType?) -> Unit`) and render native section selection chips.
+#### [Sequencer.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-playback/src/main/java/com/reasontouch/core/playback/Sequencer.kt)
+- Query `repository.getTracksForSession(sessionId).first()` live inside the note execution coroutine to check `liveTrack.muted` before playing.
 
-#### [PianoRollScreen.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollScreen.kt)
-- Pass section marker callbacks into `InspectorControlPanel` across all channel inspectors.
-- Remove `SectionPickerDialog` invocation.
+#### [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
+- In `muteTrack()`, when a track is muted (`true`), immediately invoke `sf2Player.release()` and `drumSamplePlayer.release()` to clean up active audio voices.
 
 ## Verification Plan
 

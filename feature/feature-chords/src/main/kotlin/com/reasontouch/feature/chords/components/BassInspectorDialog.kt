@@ -38,12 +38,13 @@ fun BassInspectorDialog(
     onDismiss: () -> Unit
 ) {
     val skin = ReasonTouchTheme.skin
-    var selectedStyle by remember { mutableStateOf(currentStyle ?: BassStyle.WALKING) }
+    var selectedStyle by remember(barIndex, currentStyle) { mutableStateOf(currentStyle ?: BassStyle.WALKING) }
     var useMotown by remember { mutableStateOf(true) }
     var useJaco by remember { mutableStateOf(true) }
     var useDart by remember { mutableStateOf(true) }
     var useVariation by remember { mutableStateOf(true) }
     var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
+    var hasEditedParams by remember(barIndex) { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -98,8 +99,14 @@ fun BassInspectorDialog(
             ) {
                 InspectorControlPanel(
                     inspectorState = inspectorState,
-                    onTransposeChange = { delta -> onTranspose(delta) },
-                    onGrooveChange = onGrooveChange,
+                    onTransposeChange = { delta ->
+                        hasEditedParams = true
+                        onTranspose(delta)
+                    },
+                    onGrooveChange = { newGroove ->
+                        hasEditedParams = true
+                        onGrooveChange(newGroove)
+                    },
                     onAddBar = onAddBar,
                     currentSectionType = draftSectionType,
                     onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
@@ -108,10 +115,10 @@ fun BassInspectorDialog(
                 Spacer(Modifier.height(skin.paddingMedium))
                 Text(text = "STYLIST MODIFIERS", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
                 Spacer(Modifier.height(4.dp))
-                StylistRadioRow("Motown Chromatic Walk", useMotown) { useMotown = it }
-                StylistRadioRow("Fusion 7ths/9ths (Jaco)", useJaco) { useJaco = it }
-                StylistRadioRow("Ghost Note Pocket (Dart)", useDart) { useDart = it }
-                StylistRadioRow("Phrase Motif Variation", useVariation) { useVariation = it }
+                StylistRadioRow("Motown Chromatic Walk", useMotown) { useMotown = it; hasEditedParams = true }
+                StylistRadioRow("Fusion 7ths/9ths (Jaco)", useJaco) { useJaco = it; hasEditedParams = true }
+                StylistRadioRow("Ghost Note Pocket (Dart)", useDart) { useDart = it; hasEditedParams = true }
+                StylistRadioRow("Phrase Motif Variation", useVariation) { useVariation = it; hasEditedParams = true }
 
                 Spacer(Modifier.height(skin.paddingMedium))
                 Text(text = "SELECT BASS STYLE", color = skin.textSecondary, fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
@@ -126,7 +133,10 @@ fun BassInspectorDialog(
                                 .clip(RoundedCornerShape(skin.cornerRadiusSmall))
                                 .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
                                 .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                                .clickable { selectedStyle = style }
+                                .clickable {
+                                    selectedStyle = style
+                                    hasEditedParams = true
+                                }
                                 .padding(horizontal = skin.paddingMedium, vertical = 8.dp)
                         ) {
                             Column {
@@ -156,7 +166,9 @@ fun BassInspectorDialog(
                         .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
                         .clickable {
                             onApplySection?.invoke(draftSectionType)
-                            onApply(selectedStyle, useMotown, useJaco, useDart, useVariation)
+                            if (hasEditedParams || currentStyle == null) {
+                                onApply(selectedStyle, useMotown, useJaco, useDart, useVariation)
+                            }
                             onDismiss()
                         }
                         .padding(vertical = 10.dp),

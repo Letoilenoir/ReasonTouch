@@ -39,8 +39,9 @@ fun LeadInspectorDialog(
     onDismiss: () -> Unit
 ) {
     val skin = ReasonTouchTheme.skin
-    var selectedPresetKey by remember { mutableStateOf(LeadPresets.all.keys.first()) }
+    var selectedPresetKey by remember(barIndex) { mutableStateOf(LeadPresets.all.keys.first()) }
     var draftSectionType by remember(initialSectionType) { mutableStateOf(initialSectionType) }
+    var hasEditedParams by remember(barIndex) { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -95,8 +96,14 @@ fun LeadInspectorDialog(
             ) {
                 InspectorControlPanel(
                     inspectorState = inspectorState,
-                    onTransposeChange = { delta -> onTranspose(delta) },
-                    onGrooveChange = onGrooveChange,
+                    onTransposeChange = { delta ->
+                        hasEditedParams = true
+                        onTranspose(delta)
+                    },
+                    onGrooveChange = { newGroove ->
+                        hasEditedParams = true
+                        onGrooveChange(newGroove)
+                    },
                     onAddBar = onAddBar,
                     currentSectionType = draftSectionType,
                     onSectionSelected = { newType: SectionType? -> draftSectionType = newType }
@@ -121,7 +128,10 @@ fun LeadInspectorDialog(
                                 .clip(RoundedCornerShape(skin.cornerRadiusSmall))
                                 .background(if (isSelected) skin.accent.copy(alpha = 0.2f) else skin.panelAlt)
                                 .border(1.5.dp, if (isSelected) skin.accent else skin.border, RoundedCornerShape(skin.cornerRadiusSmall))
-                                .clickable { selectedPresetKey = key }
+                                .clickable {
+                                    selectedPresetKey = key
+                                    hasEditedParams = true
+                                }
                                 .padding(horizontal = skin.paddingMedium, vertical = 8.dp)
                         ) {
                             Column {
@@ -151,7 +161,9 @@ fun LeadInspectorDialog(
                         .background(skin.accent, RoundedCornerShape(skin.cornerRadiusSmall))
                         .clickable {
                             onApplySection?.invoke(draftSectionType)
-                            onApplyPreset(selectedPresetKey)
+                            if (hasEditedParams) {
+                                onApplyPreset(selectedPresetKey)
+                            }
                             onDismiss()
                         }
                         .padding(vertical = 10.dp),

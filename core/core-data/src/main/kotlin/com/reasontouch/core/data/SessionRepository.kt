@@ -235,12 +235,15 @@ class SessionRepository @Inject constructor(
 
         val tracks = trackDao.getTracksForSession(sessionId).first()
         tracks.forEach { track ->
-            val notes = noteDao.getNotesForTrackOnce(track.id)
-            val updatedNotes = notes.map { note ->
-                note.copy(pitch = (note.pitch + delta).coerceIn(0, 87))
+            val isDrum = track.midiChannel == 9 || track.name.uppercase() in listOf("DRUM", "DRUMS")
+            if (!isDrum) {
+                val notes = noteDao.getNotesForTrackOnce(track.id)
+                val updatedNotes = notes.map { note ->
+                    note.copy(pitch = (note.pitch + delta).coerceIn(0, 87))
+                }
+                noteDao.deleteNotesForTrack(track.id)
+                noteDao.insertNotes(updatedNotes)
             }
-            noteDao.deleteNotesForTrack(track.id)
-            noteDao.insertNotes(updatedNotes)
         }
         val chords = chordDao.getChordsForSessionOnce(sessionId)
         val updatedChords = chords.map { chord ->
