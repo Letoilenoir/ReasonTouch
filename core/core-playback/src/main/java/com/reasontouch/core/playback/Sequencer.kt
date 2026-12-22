@@ -149,11 +149,12 @@ class Sequencer @Inject constructor(
                             if (liveTrack == null || liveTrack.muted) return@launch
 
                             val vol = liveTrack.volume
+                            val liveProgram = gmProgram(liveTrack)
                             val vel = (note.velocity * vol * velocityFactor).toInt().coerceIn(1, 127)
                             val midi = (108 - finalPitch).coerceIn(0, 127)
 
                             if (isDrum) drumPlayer.play(midi, vel, packId, track.name)
-                            else sf2Player.playNote(midi, dur, vel, program, packId, track.name)
+                            else sf2Player.playNote(midi, dur, vel, liveProgram, packId, track.name)
                         }
                     }
             }

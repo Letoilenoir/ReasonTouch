@@ -1,30 +1,26 @@
-# Implementation Plan: Real-Time Channel Muting During Active Playback
+# Implementation Plan: Live Instrument / GM Program Switching During Playback
 
-Fix live channel muting during active playback so toggling `M` takes effect immediately (matching the real-time behavior of channel volume sliders) and cleans up active audio voices.
+Implement live instrument / GM program switching during playback (e.g., switching the Chords track from `Steel Guitar GM 25` to `Nylon Guitar GM 24` while playing) without interrupting playback or tearing down the audio engine.
 
 ## User Review Required
 
 > [!IMPORTANT]
 > **Specifications:**
-> 1. **Trace Volume vs. Mute Paths:**
-   - Volume changes fetch `liveTrack.volume` live inside the playback coroutine just before triggering audio notes.
-   - Mute checks previously only checked `track.muted` once at scheduling time and lacked immediate audio release.
-2. **Wire Live Mute + Clean Release (`Sequencer.kt` & `PianoRollViewModel.kt`):**
-   - Check `liveTrack.muted` live inside the scheduled note coroutine just before playing.
-   - When `muteTrack()` is toggled to muted (`true`), immediately invoke `sf2Player.release()` and `drumSamplePlayer.release()` to instantly silence any sustaining notes or pads.
+> 1. **Audit Sound Picker & `Sequencer.kt`:**
+   - Sound picker updates track GM program via `setTrackGmProgram()` -> `repository.updateTrack()`.
+   - `Sequencer.kt` previously evaluated `program = gmProgram(track)` once statically at scheduling time (`schedulePass`).
+2. **Emit Live Channel-Scoped Program Change (`Sequencer.kt`):**
+   - Evaluate `program` live inside the note execution coroutine using the live track fetched from `repository.getTracksForSession(sessionId).first()`.
+   - Tapping an instrument card in the sound picker updates Room immediately, and the next scheduled note picks up the new GM program / patch dynamically.
 3. **Invariants:**
-   - Zero Room schema changes.
-   - `ProgressionAnalyzer` and `PairingEngine` untouched.
+   - Keep `muteTrack()` live muting, Room schema, `ProgressionAnalyzer`, and `PairingEngine` untouched.
 
 ## Proposed Changes
 
-### [core-playback] & [feature-pianoroll]
+### [core-playback]
 
 #### [Sequencer.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-playback/src/main/java/com/reasontouch/core/playback/Sequencer.kt)
-- Query `repository.getTracksForSession(sessionId).first()` live inside the note execution coroutine to check `liveTrack.muted` before playing.
-
-#### [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
-- In `muteTrack()`, when a track is muted (`true`), immediately invoke `sf2Player.release()` and `drumSamplePlayer.release()` to clean up active audio voices.
+- Update the pass coroutine to compute `liveProgram = gmProgram(liveTrack)` live right before calling `sf2Player.playNote()`.
 
 ## Verification Plan
 

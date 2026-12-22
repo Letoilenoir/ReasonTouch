@@ -1,13 +1,13 @@
-# Walkthrough - Real-Time Channel Muting Fix (Removing Global Release)
+# Walkthrough - Live Instrument / GM Program Switching During Playback
 
-Successfully fixed the total-silence regression by removing the global `release()` teardown calls from `muteTrack()` while retaining live per-track mute observation in `Sequencer.kt` via `repository.getTracksForSession(sessionId).first()`.
+Successfully implemented live instrument / GM program switching during playback (e.g. switching the Chords track from `Steel Guitar GM 25` to `Nylon Guitar GM 24` while playing) without interrupting playback or tearing down the audio engine.
 
 ## Changes
 
-### [feature-pianoroll]
+### [core-playback]
 
-#### [PianoRollViewModel.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/feature/feature-pianoroll/src/main/kotlin/com/reasontouch/feature/pianoroll/PianoRollViewModel.kt)
-- Removed global `sf2Player.release()` and `drumSamplePlayer.release()` calls from `muteTrack()`, preserving audio engine state across all channels while successfully updating track mute status in Room.
+#### [Sequencer.kt](file:///C:/Users/andym/StudioProjects/ReasonTouch/core/core-playback/src/main/java/com/reasontouch/core/playback/Sequencer.kt)
+- Updated the note execution coroutine to evaluate `liveProgram = gmProgram(liveTrack)` live right before triggering notes, ensuring mid-playback instrument/patch changes take effect immediately on the next scheduled note.
 
 ## Verification Results
 
